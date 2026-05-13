@@ -1,0 +1,2517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Import-Export Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+<style>
+  :root {
+    --bg: #f4fbf3;
+    --bg2: #ffffff;
+    --bg3: #eef7eb;
+    --bg4: #dcefd2;
+    --border: rgba(32,122,45,0.12);
+    --border2: rgba(32,122,45,0.22);
+    --text: #1f3d24;
+    --muted: #5b7255;
+    --subtle: #7a8b72;
+    --accent-green: #1f6c24;
+    --accent-green-bg: rgba(31,108,36,0.12);
+    --accent-amber: #a47d29;
+    --accent-amber-bg: rgba(164,125,41,0.12);
+    --accent-blue: #468358;
+    --accent-blue-bg: rgba(70,131,88,0.12);
+    --accent-red: #b32f2f;
+    --accent-red-bg: rgba(179,47,47,0.12);
+    --accent-gray-bg: rgba(31,49,35,0.07);
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --font: 'DM Sans', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── PAGE SYSTEM ── */
+  .app-shell { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 240px;
+    min-width: 240px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    padding: 28px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .sidebar .logo { font-size: 18px; font-weight: 700; line-height: 1.2; }
+  .sidebar .sub { font-size: 13px; color: var(--muted); }
+  .nav-list { display: flex; flex-direction: column; gap: 16px; }
+  .nav-section { display: flex; flex-direction: column; gap: 8px; }
+  .nav-section-label {
+    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: .08em;
+    color: var(--muted);
+    margin: 8px 0 0 4px;
+  }
+  .nav-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+    text-align: left;
+  }
+  .nav-item:hover, .nav-item.active {
+    background: var(--bg3);
+    border-color: var(--border);
+  }
+  .nav-item.active { color: var(--accent-green); }
+  .nav-label { font-weight: 500; }
+  .nav-count { font-size: 12px; color: var(--muted); }
+  .main-view { flex: 1; min-height: 100vh; }
+  .page { display: none; padding: 28px 24px 48px; }
+  .page.active { display: block; animation: fadeUp .3s ease both; }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    display: flex; align-items: flex-start;
+    justify-content: space-between; margin-bottom: 26px; gap: 12px;
+  }
+  .topbar h1 { font-size: 26px; font-weight: 600; letter-spacing: -.4px; }
+  .topbar .sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .topbar-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+  /* ── PILLS & BUTTONS ── */
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 12px; font-weight: 500; padding: 6px 12px; border-radius: 20px;
+  }
+  .pill-green {
+    background: var(--accent-green-bg); color: var(--accent-green);
+    border: 1px solid rgba(168,216,120,0.25);
+  }
+  .pill-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-green); }
+
+  .btn {
+    font-family: var(--font); font-size: 13px; font-weight: 500;
+    padding: 7px 16px; border-radius: 20px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+    transition: opacity .15s, background .15s;
+    border: 1px solid var(--border2); background: var(--bg3); color: var(--text);
+  }
+  .btn:hover { background: var(--bg4); }
+  .btn-solid { background: var(--accent-green); color: #fff; border-color: transparent; }
+  .btn-solid:hover { opacity: .94; }
+  .btn-back { background: none; border-color: var(--border); color: var(--muted); }
+  .btn-back:hover { color: var(--text); background: var(--bg3); }
+
+  /* ── BADGES ── */
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 500;
+    padding: 3px 9px; border-radius: 20px; white-space: nowrap;
+  }
+  .b-green { background: var(--accent-green-bg); color: var(--accent-green); }
+  .b-amber { background: var(--accent-amber-bg); color: var(--accent-amber); }
+  .b-blue  { background: var(--accent-blue-bg);  color: var(--accent-blue); }
+  .b-red   { background: var(--accent-red-bg);   color: var(--accent-red); }
+  .b-teal  { background: rgba(45, 182, 150, 0.16); color: #5fd0b0; }
+  .b-gray  { background: var(--accent-gray-bg);  color: var(--muted); }
+
+  /* ── DASHBOARD STATS ── */
+  .stats {
+    display: grid; grid-template-columns: repeat(4,1fr);
+    gap: 10px; margin-bottom: 16px;
+  }
+  .stat-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 18px 20px 16px;
+    cursor: pointer; transition: border-color .2s, background .2s;
+  }
+  .stat-card:hover { background: var(--bg3); border-color: var(--border2); }
+  .stat-label { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .stat-val { font-size: 32px; font-weight: 600; letter-spacing: -1px; line-height: 1; }
+  .stat-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  /* ── MODULE GRID ── */
+  .modules { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; }
+  .module {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 18px 20px;
+  }
+  .mod-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .mod-title { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; letter-spacing: -.2px; }
+  .mod-icon-wrap {
+    width: 28px; height: 28px; border-radius: 7px;
+    background: var(--bg3); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .view-all {
+    font-size: 12px; color: var(--muted); cursor: pointer;
+    display: flex; align-items: center; gap: 3px; transition: color .15s;
+    background: none; border: none; font-family: var(--font);
+  }
+  .view-all:hover { color: var(--accent-green); }
+  .section-lbl {
+    font-size: 10px; font-weight: 500; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--subtle); margin-bottom: 8px;
+  }
+  .item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; background: var(--bg3);
+    border-radius: var(--radius-sm); margin-bottom: 6px;
+    cursor: pointer; transition: background .15s;
+  }
+  .item:last-child { margin-bottom: 0; }
+  .item:hover { background: var(--bg4); }
+  .item-info .name { font-size: 13px; font-weight: 500; line-height: 1.3; }
+  .item-info .sub { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: var(--mono); }
+  .item-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; margin-left: 10px; }
+  .item-date { font-size: 11px; color: var(--muted); }
+
+  /* ── CONTRACTS PAGE: SUMMARY STATS ── */
+  .cs-grid {
+    display: grid; grid-template-columns: repeat(5,1fr);
+    gap: 10px; margin-bottom: 18px;
+  }
+  .cs-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 14px 16px;
+  }
+  .cs-label { font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .cs-val { font-size: 22px; font-weight: 600; letter-spacing: -.5px; }
+
+  /* ── TOOLBAR ── */
+  .toolbar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .toolbar input {
+    flex: 1; min-width: 180px;
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 10px 14px;
+    font-family: var(--font); font-size: 13px; color: var(--text);
+    outline: none; transition: border-color .15s;
+  }
+  .toolbar input::placeholder { color: var(--subtle); }
+  .toolbar input:focus { border-color: var(--border2); }
+  .toolbar select {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 10px 14px;
+    font-family: var(--font); font-size: 13px; color: var(--text);
+    outline: none; cursor: pointer; min-width: 140px;
+    appearance: none; padding-right: 30px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888780' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12px; color: var(--muted); }
+  .field input, .field select {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 12px 14px;
+    font-family: var(--font); font-size: 13px; color: var(--text);
+    outline: none;
+  }
+  .form-footer { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  /* ── CONTRACT ACCORDION ROWS ── */
+  .ctr-list { display: flex; flex-direction: column; gap: 6px; }
+
+  .ctr-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius-md); overflow: hidden;
+    transition: border-color .2s;
+  }
+  .ctr-card.open { border-color: var(--border2); }
+
+  .ctr-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px; cursor: pointer;
+    transition: background .15s;
+  }
+  .ctr-row:hover { background: var(--bg3); }
+  .ctr-card.open .ctr-row { background: var(--bg3); }
+
+  .ctr-id {
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+    min-width: 110px; flex-shrink: 0;
+  }
+  .ctr-main { flex: 1; min-width: 0; }
+  .ctr-name { font-size: 14px; font-weight: 500; }
+  .ctr-type { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .ctr-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .ctr-val { font-size: 14px; font-weight: 500; min-width: 52px; text-align: right; }
+  .ctr-chev {
+    color: var(--muted); font-size: 16px;
+    transition: transform .25s cubic-bezier(.4,0,.2,1); flex-shrink: 0;
+  }
+  .ctr-card.open .ctr-chev { transform: rotate(180deg); }
+
+  /* ACCORDION BODY */
+  .ctr-body {
+    display: grid; grid-template-rows: 0fr;
+    transition: grid-template-rows .28s ease;
+  }
+  .ctr-card.open .ctr-body { grid-template-rows: 1fr; }
+  .ctr-body-inner { overflow: hidden; }
+
+  .ctr-detail {
+    padding: 0 16px 16px;
+    border-top: 1px solid var(--border);
+  }
+  .detail-grid {
+    display: grid; grid-template-columns: repeat(3,1fr);
+    gap: 8px; margin: 14px 0;
+  }
+  .field-error {
+    color: #f07070;
+    font-size: 11px;
+    min-height: 16px;
+    margin-top: 4px;
+  }
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+  }
+  .modal-overlay.hidden { display: none; }
+  .modal-panel {
+    width: min(900px, 100%);
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 22px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .toast-container {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    z-index: 1100;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .toast {
+    background: rgba(20, 25, 30, 0.96);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: var(--text);
+    padding: 12px 16px;
+    border-radius: 14px;
+    font-size: 13px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity .2s ease, transform .2s ease;
+  }
+  .toast.visible { opacity: 1; transform: translateY(0); }
+  .image-modal {
+    background: var(--bg3); border-radius: var(--radius-sm);
+    padding: 9px 11px;
+  }
+  .dg-label { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .dg-val { font-size: 13px; font-weight: 500; }
+  .detail-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .shipment-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .shipment-card + .shipment-card { margin-top: 14px; }
+  .shipment-top {
+    padding: 18px 20px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  .shipment-title {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 240px;
+    max-width: 100%;
+  }
+  .shipment-title .title { font-size: 16px; font-weight: 600; }
+  .shipment-title .subtitle { font-size: 12px; color: var(--muted); }
+  .shipment-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .shipment-meta span { display: inline-flex; align-items: center; gap: 6px; }
+  .ship-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text);
+  }
+  .shipment-info-grid {
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .shipment-info-item { display: flex; flex-direction: column; gap: 6px; }
+  .shipment-info-item .dg-label { font-size: 11px; color: var(--muted); }
+  .shipment-info-item .dg-val { font-size: 13px; font-weight: 500; color: var(--text); }
+  .ship-list-header {
+    padding: 16px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+  }
+  .ship-list-header .section-lbl { margin: 0; font-size: 12px; }
+  .ship-list-pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ship-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--bg2);
+  }
+  .ship-table th,
+  .ship-table td {
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .ship-table thead th { color: var(--muted); text-align: left; font-weight: 500; }
+  .ship-table tbody tr:last-child td { border-bottom: none; }
+  .ship-table tr.total-row { background: rgba(168,216,120,0.08); }
+  .ship-table td.total-label { font-weight: 600; }
+  .ship-table td.align-right { text-align: right; }
+
+  .hidden { display: none !important; }
+  .ship-detail-panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 22px;
+    margin-top: 18px;
+  }
+  .ship-detail-actions {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .ship-detail-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .ship-strip-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px 16px;
+  }
+  .ship-strip-card .card-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .ship-strip-card .card-value { font-size: 18px; font-weight: 600; color: var(--text); line-height: 1.2; }
+  .ship-strip-card .card-small { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .ship-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .ship-summary-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px 16px;
+  }
+  .ship-summary-card .summary-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .ship-summary-card .summary-value { font-size: 24px; font-weight: 700; }
+  .progress-bar {
+    width: 100%;
+    height: 12px;
+    background: var(--bg2);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 10px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0;
+    background: var(--accent-green);
+    transition: width .2s ease;
+  }
+  .shipment-size-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+  }
+  .shipment-size-table th,
+  .shipment-size-table td {
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    text-align: left;
+  }
+  .shipment-size-table th { color: var(--muted); font-weight: 600; }
+  .shipment-size-table input {
+    width: 100%;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    font-family: var(--font);
+    font-size: 13px;
+    color: var(--text);
+  }
+  .shipment-size-table .small-note { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .btn-icon {
+    font-size: 14px;
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    cursor: pointer;
+  }
+
+  .page-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 18px 0 16px;
+  }
+  .page-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+  }
+  .page-card .card-label { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .page-card .card-value { font-size: 24px; font-weight: 600; }
+  .page-card .card-badge { margin-top: 10px; font-size: 11px; }
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 14px;
+    color: var(--text);
+  }
+  .data-table th,
+  .data-table td {
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .data-table th { color: var(--muted); text-align: left; font-weight: 500; }
+  .data-table tbody tr:hover { background: var(--bg3); }
+  .data-table td:last-child { text-align: right; }
+  .sortable { cursor: pointer; white-space: nowrap; }
+  .sortable span { font-size: 11px; color: var(--muted); margin-left: 4px; }
+  .month-action-cell { text-align: center; }
+  .btn-small {
+    padding: 6px 10px;
+    font-size: 12px;
+    border-radius: 999px;
+  }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .chip {
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg3);
+    color: var(--text);
+    padding: 8px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .chip.active {
+    background: var(--accent-green);
+    color: #fff;
+    border-color: rgba(31,108,36,0.24);
+  }
+  .icon-button {
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  .icon-button:hover { background: var(--bg4); }
+  .row-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+  .pill-sm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text);
+  }
+
+  .image-modal {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,0.7);
+    padding: 24px;
+    z-index: 999;
+  }
+  .image-modal.hidden { display: none; }
+  .image-modal-content {
+    position: relative;
+    width: min(1100px, 100%);
+    max-height: calc(100vh - 48px);
+    overflow: auto;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+  }
+  .image-modal-content img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-md);
+  }
+  .image-modal-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    border: none;
+    background: rgba(255,255,255,0.08);
+    color: var(--text);
+    border-radius: 999px;
+    width: 36px;
+    height: 36px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .image-modal-close:hover { background: rgba(255,255,255,0.16); }
+
+  .no-results { text-align: center; padding: 3rem; font-size: 14px; color: var(--muted); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 720px) {
+    .app-shell { flex-direction: column; }
+    .sidebar { width: 100%; min-width: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    .main-view { min-height: auto; }
+    .stats, .cs-grid { grid-template-columns: repeat(2,1fr); }
+    .modules { grid-template-columns: 1fr; }
+    .topbar { flex-direction: column; }
+    .detail-grid { grid-template-columns: repeat(2,1fr); }
+    .ctr-id { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="logo">Import-Export Manager</div>
+    <div class="sub">Quick access to department folders</div>
+    <div class="nav-list">
+      <div class="nav-section">
+        <div class="nav-section-label">Overview</div>
+        <button class="nav-item active" data-page="page-dashboard" onclick="navigateSidebar(event)">
+          <span class="nav-label">Dashboard</span>
+          <span class="nav-count">Overview</span>
+        </button>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-label">Ex-Im</div>
+        <button class="nav-item" data-page="page-contracts" onclick="navigateSidebar(event)">
+          <span class="nav-label">Contract</span>
+          <span class="nav-count">14 items</span>
+        </button>
+        <button class="nav-item" data-page="page-shipments" onclick="navigateSidebar(event)">
+          <span class="nav-label">Shipment</span>
+          <span class="nav-count">9 active</span>
+        </button>
+        <button class="nav-item" data-page="page-bookings" onclick="navigateSidebar(event)">
+          <span class="nav-label">Booking</span>
+          <span class="nav-count">6 pending</span>
+        </button>
+        <button class="nav-item" data-page="page-documents" onclick="navigateSidebar(event)">
+          <span class="nav-label">Document</span>
+          <span class="nav-count">31 files</span>
+        </button>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-label">Warehouse and goods</div>
+        <button class="nav-item" data-page="page-warehouse" onclick="navigateSidebar(event)">
+          <span class="nav-label">Warehouse</span>
+          <span class="nav-count">8 zones</span>
+        </button>
+        <button class="nav-item" data-page="page-products" onclick="navigateSidebar(event)">
+          <span class="nav-label">Goods</span>
+          <span class="nav-count">14 items</span>
+        </button>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-label">System</div>
+        <button class="nav-item" data-page="page-customers" onclick="navigateSidebar(event)">
+          <span class="nav-label">Customers</span>
+          <span class="nav-count">62 clients</span>
+        </button>
+        <button class="nav-item" data-page="page-settings" onclick="navigateSidebar(event)">
+          <span class="nav-label">Settings</span>
+          <span class="nav-count">Preferences</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+  <main class="main-view">
+
+<!-- ═══════════════════════════════════
+     DASHBOARD PAGE
+     ═══════════════════════════════════ -->
+<div id="page-dashboard" class="page active">
+  <div class="topbar">
+    <div>
+      <h1>Import-Export Manager</h1>
+      <div class="sub">Department overview · May 2026</div>
+    </div>
+    <div class="topbar-right">
+      <span class="pill pill-green"><span class="pill-dot"></span>3 Active</span>
+      <button class="btn btn-solid">Full report <i class="ti ti-arrow-up-right" style="font-size:13px;"></i></button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat-card" onclick="showPage('page-contracts')">
+      <div class="stat-label">Contracts</div>
+      <div class="stat-val">14</div>
+      <div class="stat-sub">3 expiring soon</div>
+    </div>
+    <div class="stat-card" onclick="showPage('page-shipments')">
+      <div class="stat-label">Shipments</div>
+      <div class="stat-val">9</div>
+      <div class="stat-sub">2 in transit</div>
+    </div>
+    <div class="stat-card" onclick="showPage('page-bookings')">
+      <div class="stat-label">Bookings</div>
+      <div class="stat-val">6</div>
+      <div class="stat-sub">1 pending confirm</div>
+    </div>
+    <div class="stat-card" onclick="showPage('page-documents')">
+      <div class="stat-label">Documents</div>
+      <div class="stat-val">31</div>
+      <div class="stat-sub">4 require action</div>
+    </div>
+  </div>
+
+  <div class="modules">
+    <!-- Contracts -->
+    <div class="module">
+      <div class="mod-head">
+        <div class="mod-title">
+          <div class="mod-icon-wrap"><i class="ti ti-file-description" style="font-size:16px;color:var(--accent-blue);"></i></div>
+          Contracts
+        </div>
+        <button class="view-all" onclick="showPage('page-contracts')">View all <i class="ti ti-arrow-up-right" style="font-size:12px;"></i></button>
+      </div>
+      <div class="section-lbl">Recent</div>
+      <div class="item" onclick="showPage('page-contracts')">
+        <div class="item-info"><div class="name">PT Sinar Mas Agro</div><div class="sub">CTR-2026-041</div></div>
+        <div class="item-right"><span class="badge b-green">Active</span><span class="item-date">Exp 30 Jun</span></div>
+      </div>
+      <div class="item" onclick="showPage('page-contracts')">
+        <div class="item-info"><div class="name">Global Chem Solutions</div><div class="sub">CTR-2026-038</div></div>
+        <div class="item-right"><span class="badge b-amber">Expiring</span><span class="item-date">Exp 15 May</span></div>
+      </div>
+      <div class="item" onclick="showPage('page-contracts')">
+        <div class="item-info"><div class="name">Korea Steel Corp</div><div class="sub">CTR-2026-035</div></div>
+        <div class="item-right"><span class="badge b-blue">Renewing</span><span class="item-date">Exp 1 Aug</span></div>
+      </div>
+    </div>
+
+    <!-- Shipment Schedule -->
+    <div class="module">
+      <div class="mod-head">
+        <div class="mod-title">
+          <div class="mod-icon-wrap"><i class="ti ti-ship" style="font-size:16px;color:#5dcaa5;"></i></div>
+          Shipment Schedule
+        </div>
+        <button class="view-all" onclick="showPage('page-shipments')">View all <i class="ti ti-arrow-up-right" style="font-size:12px;"></i></button>
+      </div>
+      <div class="section-lbl">Upcoming</div>
+      <div class="item">
+        <div class="item-info"><div class="name">SHP-0482 · SGP → HCM</div><div class="sub">Vessel: Maersk Elbe</div></div>
+        <div class="item-right"><span class="badge b-blue">In Transit</span><span class="item-date">ETA 12 May</span></div>
+      </div>
+      <div class="item">
+        <div class="item-info"><div class="name">SHP-0483 · HCM → KOR</div><div class="sub">Vessel: OOCL Busan</div></div>
+        <div class="item-right"><span class="badge b-green">On Schedule</span><span class="item-date">Dep 16 May</span></div>
+      </div>
+      <div class="item">
+        <div class="item-info"><div class="name">SHP-0485 · CHN → HCM</div><div class="sub">Vessel: CMA CGM Marco</div></div>
+        <div class="item-right"><span class="badge b-amber">Delayed</span><span class="item-date">ETA 20 May</span></div>
+      </div>
+    </div>
+
+    <!-- Booking -->
+    <div class="module">
+      <div class="mod-head">
+        <div class="mod-title">
+          <div class="mod-icon-wrap"><i class="ti ti-calendar-check" style="font-size:16px;color:var(--accent-amber);"></i></div>
+          Booking
+        </div>
+        <button class="view-all" onclick="showPage('page-bookings')">View all <i class="ti ti-arrow-up-right" style="font-size:12px;"></i></button>
+      </div>
+      <div class="section-lbl">Active Bookings</div>
+      <div class="item">
+        <div class="item-info"><div class="name">BKG-2026-091</div><div class="sub">Hapag-Lloyd · 2×40HC</div></div>
+        <div class="item-right"><span class="badge b-green">Confirmed</span><span class="item-date">18 May</span></div>
+      </div>
+      <div class="item">
+        <div class="item-info"><div class="name">BKG-2026-095</div><div class="sub">Evergreen · 1×20GP</div></div>
+        <div class="item-right"><span class="badge b-amber">Pending</span><span class="item-date">22 May</span></div>
+      </div>
+      <div class="item">
+        <div class="item-info"><div class="name">BKG-2026-099</div><div class="sub">MSC · 3×40HC</div></div>
+        <div class="item-right"><span class="badge b-blue">Processing</span><span class="item-date">28 May</span></div>
+      </div>
+    </div>
+
+    <!-- Documents -->
+    <div class="module">
+      <div class="mod-head">
+        <div class="mod-title">
+          <div class="mod-icon-wrap"><i class="ti ti-files" style="font-size:16px;color:#e08060;"></i></div>
+          Documents
+        </div>
+        <button class="view-all" onclick="showPage('page-documents')">View all <i class="ti ti-arrow-up-right" style="font-size:12px;"></i></button>
+      </div>
+      <div class="section-lbl">Action Required</div>
+      <div class="item">
+        <div class="item-info"><div class="name">Bill of Lading</div><div class="sub">BL-SHP0482 · Pending sign</div></div>
+        <div class="item-right"><span class="badge b-red">Urgent</span></div>
+      </div>
+      <div class="item">
+        <div class="item-info"><div class="name">Certificate of Origin</div><div class="sub">CO-2026-071 · In review</div></div>
+        <div class="item-right"><span class="badge b-amber">Review</span></div>
+      </div>
+      <div class="item">
+        <div class="item-info"><div class="name">Commercial Invoice</div><div class="sub">INV-CTR041-05 · Draft</div></div>
+        <div class="item-right"><span class="badge b-gray">Draft</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════
+     ALL CONTRACTS PAGE
+     ═══════════════════════════════════ -->
+<div id="page-contracts" class="page">
+  <div class="topbar">
+    <div>
+      <div style="margin-bottom:8px;">
+        <button class="btn btn-back" onclick="showPage('page-dashboard')">
+          <i class="ti ti-arrow-left" style="font-size:13px;"></i> Dashboard
+        </button>
+      </div>
+      <h1>All Contracts</h1>
+      <div class="sub">Import-Export Department · 14 contracts</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-solid" onclick="showPage('page-add-contract')">+ New contract <i class="ti ti-arrow-up-right" style="font-size:12px;"></i></button>
+    </div>
+  </div>
+
+  <div class="cs-grid">
+    <div class="cs-card"><div class="cs-label">Total value</div><div class="cs-val">$8.73M</div></div>
+    <div class="cs-card"><div class="cs-label">Active</div><div class="cs-val" style="color:var(--accent-green);">9</div></div>
+    <div class="cs-card"><div class="cs-label">Expiring</div><div class="cs-val" style="color:var(--accent-amber);">3</div></div>
+    <div class="cs-card"><div class="cs-label">Renewing</div><div class="cs-val" style="color:var(--accent-blue);">2</div></div>
+    <div class="cs-card"><div class="cs-label">Avg. duration</div><div class="cs-val">14mo</div></div>
+  </div>
+
+  <div class="toolbar">
+    <input type="text" id="ctr-search" placeholder="Search counterparty or ID…" oninput="filterContracts()"/>
+    <input type="date" id="ctr-signed-from" onchange="filterContracts()" title="Signed from"/>
+    <input type="date" id="ctr-signed-to" onchange="filterContracts()" title="Signed to"/>
+    <select id="ctr-status" onchange="filterContracts()">
+      <option value="">All statuses</option>
+      <option value="Active">Active</option>
+      <option value="Expiring">Expiring</option>
+      <option value="Renewing">Renewing</option>
+    </select>
+  </div>
+
+  <div class="ctr-list" id="ctr-list"></div>
+</div>
+
+<!-- ═══════════════════════════════════
+     NEW CONTRACT PAGE
+     ═══════════════════════════════════ -->
+<div id="page-add-contract" class="page">
+  <div class="topbar">
+    <div>
+      <h1>New Contract</h1>
+      <div class="sub">Enter import-export contract details</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-solid" onclick="showPage('page-contracts')">Cancel</button>
+    </div>
+  </div>
+  <form class="module" id="new-contract-form" onsubmit="submitNewContract(event)">
+    <div class="mod-head">
+      <div class="mod-title">
+        <div class="mod-icon-wrap"><i class="ti ti-file-plus" style="font-size:16px;color:var(--accent-blue);"></i></div>
+        Contract details
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="field"><label for="new-contract-id">Contract ID</label><input id="new-contract-id" type="text" placeholder="CTR-2026-015" required/></div>
+      <div class="field"><label for="new-contract-name">Counterparty</label><input id="new-contract-name" type="text" placeholder="Client name" required/></div>
+      <div class="field"><label for="new-contract-status">Status</label><select id="new-contract-status" required><option value="Active">Active</option><option value="Expiring">Expiring</option><option value="Renewing">Renewing</option></select></div>
+      <div class="field"><label for="new-contract-value">Value</label><input id="new-contract-value" type="text" placeholder="$500K" required/></div>
+      <div class="field"><label for="new-contract-currency">Currency</label><select id="new-contract-currency" required><option value="USD">USD</option><option value="JPY">JPY</option></select></div>
+      <div class="field"><label for="new-contract-incoterm">Incoterm</label><select id="new-contract-incoterm" required><option value="FOB">FOB</option><option value="CIF">CIF</option><option value="CFR">CFR</option><option value="CIP">CIP</option></select></div>
+      <div class="field"><label for="new-contract-signed">Ngày ký hợp đồng</label><input id="new-contract-signed" type="date" required/></div>
+      <div class="field"><label for="new-contract-start">Start date</label><input id="new-contract-start" type="date" required/></div>
+      <div class="field"><label for="new-contract-end">End date</label><input id="new-contract-end" type="date" required/></div>
+      <div class="field"><label for="new-contract-destination">Destination port</label><select id="new-contract-destination" required><option value="TOKYO, JAPAN">TOKYO, JAPAN</option><option value="OSAKA, JAPAN">OSAKA, JAPAN</option><option value="ROTTERDAM, NETHERLANDS">ROTTERDAM, NETHERLANDS</option><option value="CHINA">CHINA</option><option value="AUSTRALIA">AUSTRALIA</option><option value="BUSAN, KOREA">BUSAN, KOREA</option><option value="SINGAPORE">SINGAPORE</option></select></div>
+      <div class="field"><label for="new-contract-commodity">Commodity</label><input id="new-contract-commodity" type="text" placeholder="Goods description"/></div>
+    </div>
+    <div class="form-footer">
+      <button class="btn btn-solid" type="submit">Save contract</button>
+      <button class="btn btn-back" type="button" onclick="showPage('page-contracts')">Cancel</button>
+    </div>
+  </form>
+</div>
+
+<!-- ═══════════════════════════════════
+     SHIPMENTS PAGE
+     ═══════════════════════════════════ -->
+<div id="page-shipments" class="page">
+  <div class="topbar">
+    <div>
+      <h1>Shipment Overview</h1>
+      <div class="sub">Live tracking and schedules · May 2026</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-new" onclick="openShipmentModal()">+ New shipment</button>
+      <button class="btn btn-solid" onclick="showPage('page-dashboard')">Back to dashboard</button>
+    </div>
+  </div>
+  <div class="toolbar">
+    <input type="text" id="shipment-search" placeholder="Search reference, route, carrier…" oninput="filterShipments()" />
+    <select id="shipment-filter-status" onchange="filterShipments()">
+      <option value="">All statuses</option>
+      <option value="In transit">In transit</option>
+      <option value="Delayed">Delayed</option>
+      <option value="Scheduled">Scheduled</option>
+      <option value="Arrived">Arrived</option>
+    </select>
+    <select id="shipment-filter-mode" onchange="filterShipments()">
+      <option value="">All modes</option>
+      <option value="Sea">Sea</option>
+      <option value="Air">Air</option>
+      <option value="Road">Road</option>
+      <option value="Rail">Rail</option>
+    </select>
+  </div>
+  <div class="module">
+    <div class="mod-head">
+      <div class="mod-title">
+        <div class="mod-icon-wrap"><i class="ti ti-ship" style="font-size:16px;color:#5dcaa5;"></i></div>
+        Shipment activity
+      </div>
+    </div>
+    <div class="section-lbl">All shipments</div>
+    <div id="shipment-list-panel">
+      <div class="ctr-list" id="shipment-list"></div>
+    </div>
+    <div id="shipment-detail-panel" class="ship-detail-panel hidden">
+      <div class="ship-detail-actions">
+        <button class="btn btn-back" type="button" onclick="closeShipmentDetail()">← Back to shipments</button>
+        <button class="btn btn-solid" type="button" onclick="addShipmentDetailRow()">+ Add line</button>
+      </div>
+      <div class="ship-detail-strip">
+        <div class="ship-strip-card">
+          <div class="card-label">Booking</div>
+          <div class="card-value" id="ship-detail-bookingNo"></div>
+          <div class="card-small">Cont no. <span id="ship-detail-contNo"></span></div>
+          <div class="card-small">Seal no. <span id="ship-detail-sealNo"></span></div>
+        </div>
+        <div class="ship-strip-card">
+          <div class="card-label">Container type</div>
+          <div class="card-value" id="ship-detail-containerType"></div>
+          <div class="card-small">Shipping line <span id="ship-detail-shippingLine"></span></div>
+          <div class="card-small">ETD <span id="ship-detail-etd"></span></div>
+        </div>
+        <div class="ship-strip-card">
+          <div class="card-label">Route</div>
+          <div class="card-value" id="ship-detail-route"></div>
+          <div class="card-small">Carrier <span id="ship-detail-carrier"></span></div>
+          <div class="card-small">Status <span id="ship-detail-status"></span></div>
+        </div>
+      </div>
+      <div class="ship-summary-grid">
+        <div class="ship-summary-card">
+          <div class="summary-label">Volume used</div>
+          <div class="summary-value"><span id="ship-detail-volume-used"></span> / <span id="ship-detail-capacity"></span> m³</div>
+          <div class="progress-bar"><div id="ship-detail-progress" class="progress-fill"></div></div>
+          <div class="card-small">Remaining <span id="ship-detail-volume-remaining"></span> m³</div>
+        </div>
+        <div class="ship-summary-card">
+          <div class="summary-label">Total cartons</div>
+          <div class="summary-value" id="ship-detail-total-cartons"></div>
+          <div class="card-small">Net weight</div>
+          <div class="summary-value" id="ship-detail-total-nw"></div>
+        </div>
+        <div class="ship-summary-card">
+          <div class="summary-label">Gross weight</div>
+          <div class="summary-value" id="ship-detail-total-gw"></div>
+          <div class="card-small">Capacity reference</div>
+          <div class="summary-value">40FT</div>
+        </div>
+      </div>
+      <div class="ship-detail-table-wrapper">
+        <table class="shipment-size-table">
+          <thead>
+            <tr>
+              <th>Size</th>
+              <th>Item</th>
+              <th>Packing</th>
+              <th>Dim (m)</th>
+              <th>Total</th>
+              <th>Unit m³</th>
+              <th>Size m³</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="shipment-size-body"></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="4" style="font-weight:600;">Grand total</td>
+              <td id="ship-detail-grand-total">0</td>
+              <td></td>
+              <td id="ship-detail-grand-volume">0.000</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     PLACEHOLDER PAGES
+     ═══════════════════════════════════ -->
+<div id="page-bookings" class="page">
+  <div class="topbar">
+    <div>
+      <h1>Booking Overview</h1>
+      <div class="sub">Current and upcoming reservations · May 2026</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-new" onclick="openBookingModal()">+ New booking</button>
+      <button class="btn btn-solid" onclick="showPage('page-dashboard')">Back to dashboard</button>
+    </div>
+  </div>
+  <div class="toolbar">
+    <input type="text" id="booking-search" placeholder="Search booking no, customer, invoice, route, carrier…" oninput="filterBookings()" />
+    <select id="booking-filter-status" onchange="filterBookings()">
+      <option value="">All statuses</option>
+      <option value="Draft">Draft</option>
+      <option value="Confirmed">Confirmed</option>
+      <option value="Cancelled">Cancelled</option>
+    </select>
+    <select id="booking-filter-mode" onchange="filterBookings()">
+      <option value="">All modes</option>
+      <option value="Sea">Sea</option>
+      <option value="Air">Air</option>
+    </select>
+  </div>
+  <div class="module">
+    <div class="mod-head">
+      <div class="mod-title">
+        <div class="mod-icon-wrap"><i class="ti ti-calendar-check" style="font-size:16px;color:var(--accent-amber);"></i></div>
+        Booking activity
+      </div>
+    </div>
+    <div class="section-lbl">All bookings</div>
+    <div class="ctr-list" id="booking-list"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     PRODUCTS PAGE
+     ═══════════════════════════════════ -->
+<div id="page-products" class="page">
+  <div class="topbar">
+    <div>
+      <h1>Products</h1>
+      <div class="sub">Goods sheet with month columns and editable rows</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-solid" onclick="openProductModal()">+ Add product</button>
+    </div>
+  </div>
+  <div class="toolbar">
+    <input type="text" id="product-search" placeholder="Search product code, type or customer..." oninput="filterProducts()" />
+    <select id="product-size-filter" onchange="filterProducts()">
+      <option value="">All sizes</option>
+      <option value="2L">2L</option>
+      <option value="3L">3L</option>
+      <option value="4L">4L</option>
+      <option value="5L">5L</option>
+      <option value="6L">6L</option>
+      <option value="8L">8L</option>
+      <option value="10L">10L</option>
+      <option value="20L">20L</option>
+    </select>
+    <select id="product-type-filter" onchange="filterProducts()">
+      <option value="">All types</option>
+      <option value="SU-H">SU-H</option>
+      <option value="COOK ALIVE">COOK ALIVE</option>
+      <option value="SU">SU</option>
+      <option value="COOK">COOK</option>
+      <option value="B.SU">B.SU</option>
+      <option value="NOBASHI">NOBASHI</option>
+      <option value="NOBASHI PREDUST">NOBASHI PREDUST</option>
+      <option value="EBIFRY">EBIFRY</option>
+      <option value="RAW">RAW</option>
+    </select>
+    <select id="product-customer-filter" onchange="filterProducts()">
+      <option value="">All customers</option>
+      <option value="F">F</option>
+      <option value="UMI">UMI</option>
+      <option value="SO">SO</option>
+      <option value="SKR">SKR</option>
+      <option value="KG">KG</option>
+    </select>
+    <button class="btn btn-back btn-small" type="button" onclick="openMonthPicker()">+ Month</button>
+    <button class="btn btn-back btn-small" id="toggle-month-delete" type="button" onclick="toggleMonthControlRow()" title="Show/hide month delete row">👁</button>
+    <input type="month" id="add-month-picker" onchange="addMonthFromPicker(event)" style="position:fixed; left:0; top:0; width:1px; height:1px; opacity:0; pointer-events:none;" />
+  </div>
+  <div class="module">
+    <div class="section-lbl">Product list</div>
+    <div style="overflow-x:auto;">
+      <table class="data-table" id="product-table">
+        <thead id="product-table-head"></thead>
+        <tbody id="product-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     WAREHOUSE PAGE
+     ═══════════════════════════════════ -->
+<div id="page-warehouse" class="page">
+  <div class="topbar">
+    <div>
+      <h1>Kho</h1>
+      <div class="sub">Warehouse locations and stock levels</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-solid" onclick="showPage('page-dashboard')">Back to dashboard</button>
+    </div>
+  </div>
+  <div class="module">
+    <div class="section-lbl">Warehouse dashboard</div>
+    <div class="no-results">Page content coming soon.</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     CUSTOMERS PAGE
+     ═══════════════════════════════════ -->
+<div id="page-customers" class="page">
+  <div class="topbar">
+    <div>
+      <h1>Khách hàng</h1>
+      <div class="sub">Customer list and relationships</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-solid" onclick="showPage('page-dashboard')">Back to dashboard</button>
+    </div>
+  </div>
+  <div class="module">
+    <div class="section-lbl">Customer management</div>
+    <div class="no-results">Page content coming soon.</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     SETTINGS PAGE
+     ═══════════════════════════════════ -->
+<div id="page-settings" class="page">
+  <div class="topbar">
+    <div>
+      <h1>Settings</h1>
+      <div class="sub">System preferences and account configuration</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-solid" onclick="showPage('page-dashboard')">Back to dashboard</button>
+    </div>
+  </div>
+  <div class="module">
+    <div class="section-lbl">System settings</div>
+    <div class="no-results">Page content coming soon.</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     DOCUMENTS PAGE
+     ═══════════════════════════════════ -->
+<div id="page-documents" class="page">
+  <div class="topbar">
+    <div>
+      <h1>Documents</h1>
+      <div class="sub">Contracts, certificates, invoices and forms</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-solid" onclick="showPage('page-dashboard')">Back to dashboard</button>
+    </div>
+  </div>
+  <div class="module">
+    <div class="mod-head">
+      <div class="mod-title">
+        <div class="mod-icon-wrap"><i class="ti ti-files" style="font-size:16px;color:#e08060;"></i></div>
+        Document tasks
+      </div>
+    </div>
+    <div class="section-lbl">Action required</div>
+    <div class="item"><div class="item-info"><div class="name">Bill of Lading</div><div class="sub">BL-SHP0482 · Pending sign</div></div><div class="item-right"><span class="badge b-red">Urgent</span></div></div>
+    <div class="item"><div class="item-info"><div class="name">Certificate of Origin</div><div class="sub">CO-2026-071 · In review</div></div><div class="item-right"><span class="badge b-amber">Review</span></div></div>
+    <div class="item"><div class="item-info"><div class="name">Commercial Invoice</div><div class="sub">INV-CTR041-05 · Draft</div></div><div class="item-right"><span class="badge b-gray">Draft</span></div></div>
+  </div>
+</div>
+
+<div id="shipment-modal" class="modal-overlay hidden" onclick="closeShipmentModal()">
+  <div class="modal-panel" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div>
+        <div class="section-lbl" style="margin-bottom:6px;">New shipment</div>
+        <h2 style="margin:0;font-size:20px;font-weight:600;">Create a new shipment</h2>
+      </div>
+      <button class="btn btn-back" onclick="closeShipmentModal()">Cancel</button>
+    </div>
+    <form id="shipment-form" onsubmit="submitShipmentForm(event)">
+      <div class="form-grid">
+        <div class="field"><label for="shipment-reference">Reference <span style="color:#f07070;">*</span></label><input id="shipment-reference" type="text" autocomplete="off" required /><div class="field-error" id="error-reference"></div></div>
+        <div class="field"><label for="shipment-mode">Mode <span style="color:#f07070;">*</span></label><select id="shipment-mode" required><option value="">Select mode</option><option value="Sea">Sea</option><option value="Air">Air</option><option value="Road">Road</option><option value="Rail">Rail</option></select><div class="field-error" id="error-mode"></div></div>
+        <div class="field"><label for="shipment-origin">Origin port <span style="color:#f07070;">*</span></label><input id="shipment-origin" type="text" autocomplete="off" required /><div class="field-error" id="error-origin"></div></div>
+        <div class="field"><label for="shipment-destination">Destination port <span style="color:#f07070;">*</span></label><input id="shipment-destination" type="text" autocomplete="off" required /><div class="field-error" id="error-destination"></div></div>
+        <div class="field"><label for="shipment-carrier">Carrier <span style="color:#f07070;">*</span></label><input id="shipment-carrier" type="text" autocomplete="off" required /><div class="field-error" id="error-carrier"></div></div>
+        <div class="field"><label for="shipment-cargo">Cargo type</label><input id="shipment-cargo" type="text" autocomplete="off" /></div>
+        <div class="field"><label for="shipment-departure">Departure date <span style="color:#f07070;">*</span></label><input id="shipment-departure" type="date" required /><div class="field-error" id="error-departure"></div></div>
+        <div class="field"><label for="shipment-eta">ETA <span style="color:#f07070;">*</span></label><input id="shipment-eta" type="date" required /><div class="field-error" id="error-eta"></div></div>
+        <div class="field"><label for="shipment-status">Status <span style="color:#f07070;">*</span></label><select id="shipment-status" required><option value="">Select status</option><option value="In transit">In transit</option><option value="Scheduled">Scheduled</option><option value="Delayed">Delayed</option><option value="Arrived">Arrived</option></select><div class="field-error" id="error-status"></div></div>
+        <div class="field"><label for="shipment-progress">Progress <span style="color:#f07070;">*</span></label><select id="shipment-progress" required><option value="">Select progress</option><option value="0%">0%</option><option value="25%">25%</option><option value="50%">50%</option><option value="75%">75%</option><option value="100%">100%</option></select><div class="field-error" id="error-progress"></div></div>
+      </div>
+      <div class="form-footer" style="justify-content:flex-end;">
+        <button class="btn btn-back" type="button" onclick="closeShipmentModal()">Cancel</button>
+        <button class="btn btn-solid" type="submit">Save shipment</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="booking-modal" class="modal-overlay hidden" onclick="closeBookingModal()">
+  <div class="modal-panel" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div>
+        <div class="section-lbl" id="booking-modal-label" style="margin-bottom:6px;">New booking</div>
+        <h2 id="booking-modal-title" style="margin:0;font-size:20px;font-weight:600;">Create a new booking</h2>
+      </div>
+      <button class="btn btn-back" onclick="closeBookingModal()">Cancel</button>
+    </div>
+    <form id="booking-form" onsubmit="submitBookingForm(event)">
+      <div class="form-grid">
+        <div class="field"><label for="booking-bookingNo">Booking No. <span style="color:#f07070;">*</span></label><input id="booking-bookingNo" type="text" autocomplete="off" required /><div class="field-error" id="error-booking-bookingNo"></div></div>
+        <div class="field"><label for="booking-customer">Customer <span style="color:#f07070;">*</span></label><input id="booking-customer" type="text" autocomplete="off" required /><div class="field-error" id="error-booking-customer"></div></div>
+        <div class="field"><label for="booking-mode">Mode <span style="color:#f07070;">*</span></label><select id="booking-mode" required><option value="">Select mode</option><option value="Sea">Sea</option><option value="Air">Air</option></select><div class="field-error" id="error-booking-mode"></div></div>
+        <div class="field"><label for="booking-origin">Container Yard (CY) <span style="color:#f07070;">*</span></label><input id="booking-origin" type="text" autocomplete="off" required /><div class="field-error" id="error-booking-origin"></div></div>
+        <div class="field"><label for="booking-destination">Destination port <span style="color:#f07070;">*</span></label><input id="booking-destination" type="text" autocomplete="off" required /><div class="field-error" id="error-booking-destination"></div></div>
+        <div class="field"><label for="booking-shippingLine">Shipping line <span style="color:#f07070;">*</span></label><select id="booking-shippingLine" required><option value="">Select shipping line</option><option value="ONE">ONE</option><option value="WANHAI">WANHAI</option><option value="INTERASIA">INTERASIA</option><option value="OOCL">OOCL</option><option value="HEUNG-A">HEUNG-A</option></select><div class="field-error" id="error-booking-shippingLine"></div></div>
+        <div class="field"><label for="booking-carrier">Carrier <span style="color:#f07070;">*</span></label><select id="booking-carrier" required><option value="">Select carrier</option><option value="KT">KT</option><option value="DC">DC</option></select><div class="field-error" id="error-booking-carrier"></div></div>
+        <div class="field"><label for="booking-forwarder">Forwarder <span style="color:#f07070;">*</span></label><select id="booking-forwarder" required><option value="">Select forwarder</option><option value="TM">TM</option><option value="LA">LA</option></select><div class="field-error" id="error-booking-forwarder"></div></div>
+        <div class="field"><label for="booking-invoice">Invoice No.</label><input id="booking-invoice" type="text" autocomplete="off" /></div>
+        <div class="field"><label for="booking-containers">Container No.</label><input id="booking-containers" type="text" autocomplete="off" placeholder="e.g. 2×40HC" /></div>
+        <div class="field"><label for="booking-cargo">Cargo type</label><select id="booking-cargo"><option value="">Select size</option><option value="20'">20'</option><option value="40'">40'</option></select></div>
+        <div class="field"><label>ETD / ETA <span style="color:#f07070;">*</span></label><div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;"><input id="booking-etd" type="date" required /><input id="booking-eta" type="date" required /></div><div class="field-error" id="error-booking-etd"></div><div class="field-error" id="error-booking-eta"></div></div>
+        <div class="field"><label for="booking-vesselName">Vessel name <span style="color:#f07070;">*</span></label><input id="booking-vesselName" type="text" autocomplete="off" required /><div class="field-error" id="error-booking-vesselName"></div></div>
+        <div class="field"><label for="booking-sealNumber">Seal No.</label><input id="booking-sealNumber" type="text" autocomplete="off" /></div>
+        <div class="field"><label for="booking-customsDate">Customs declaration date <span style="color:#f07070;">*</span></label><input id="booking-customsDate" type="date" required /><div class="field-error" id="error-booking-customsDate"></div></div>
+        <div class="field"><label for="booking-closingTime">Closing date / time <span style="color:#f07070;">*</span></label><input id="booking-closingTime" type="datetime-local" required /><div class="field-error" id="error-booking-closingTime"></div></div>
+        <div class="field"><label for="booking-status">Status <span style="color:#f07070;">*</span></label><select id="booking-status" required><option value="">Select status</option><option value="Draft">Draft</option><option value="Confirmed">Confirmed</option><option value="Cancelled">Cancelled</option></select><div class="field-error" id="error-booking-status"></div></div>
+      </div>
+      <div class="form-footer" style="justify-content:flex-end; gap:10px;">
+        <button class="btn btn-back" type="button" onclick="closeBookingModal()">Cancel</button>
+        <button class="btn btn-solid" type="submit" id="booking-save-button">Save booking</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="booking-detail-modal" class="modal-overlay hidden" onclick="closeBookingDetailModal()">
+  <div class="modal-panel" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div>
+        <div class="section-lbl" style="margin-bottom:6px;">Booking details</div>
+        <h2 style="margin:0;font-size:20px;font-weight:600;">Booking information</h2>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <button class="btn" type="button" onclick="openBookingModal(currentBookingEditingReference)">Edit</button>
+        <button class="btn btn-back" onclick="closeBookingDetailModal()">Close</button>
+      </div>
+    </div>
+    <div class="detail-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 0 20px 20px;">
+      <div class="dg"><div class="dg-label">Booking No.</div><div class="dg-val" id="detail-bookingNo"></div></div>
+      <div class="dg"><div class="dg-label">Customer</div><div class="dg-val" id="detail-customer"></div></div>
+      <div class="dg"><div class="dg-label">Invoice No.</div><div class="dg-val" id="detail-invoiceNo"></div></div>
+      <div class="dg"><div class="dg-label">Status</div><div class="dg-val" id="detail-status"></div></div>
+      <div class="dg"><div class="dg-label">Mode</div><div class="dg-val" id="detail-mode"></div></div>
+      <div class="dg"><div class="dg-label">Carrier</div><div class="dg-val" id="detail-carrier"></div></div>
+      <div class="dg"><div class="dg-label">Shipping line</div><div class="dg-val" id="detail-shippingLine"></div></div>
+      <div class="dg"><div class="dg-label">Forwarder</div><div class="dg-val" id="detail-forwarder"></div></div>
+      <div class="dg"><div class="dg-label">Container Yard (CY)</div><div class="dg-val" id="detail-origin"></div></div>
+      <div class="dg"><div class="dg-label">Destination</div><div class="dg-val" id="detail-destination"></div></div>
+      <div class="dg"><div class="dg-label">Containers</div><div class="dg-val" id="detail-containers"></div></div>
+      <div class="dg"><div class="dg-label">Cargo size</div><div class="dg-val" id="detail-cargo"></div></div>
+      <div class="dg"><div class="dg-label">Vessel name</div><div class="dg-val" id="detail-vesselName"></div></div>
+      <div class="dg"><div class="dg-label">Seal No.</div><div class="dg-val" id="detail-sealNumber"></div></div>
+      <div class="dg"><div class="dg-label">ETD</div><div class="dg-val" id="detail-etd"></div></div>
+      <div class="dg"><div class="dg-label">ETA</div><div class="dg-val" id="detail-eta"></div></div>
+      <div class="dg"><div class="dg-label">Customs declaration</div><div class="dg-val" id="detail-customsDate"></div></div>
+      <div class="dg"><div class="dg-label">Closing time</div><div class="dg-val" id="detail-closingTime"></div></div>
+      <div class="dg"><div class="dg-label">Internal ref</div><div class="dg-val" id="detail-reference"></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="product-modal" class="modal-overlay hidden" onclick="closeProductModal()">
+  <div class="modal-panel" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div>
+        <div class="section-lbl" id="product-modal-label" style="margin-bottom:6px;">Add product</div>
+        <h2 id="product-modal-title" style="margin:0;font-size:20px;font-weight:600;">Add or edit product</h2>
+      </div>
+      <button class="btn btn-back" onclick="closeProductModal()">Cancel</button>
+    </div>
+    <form id="product-form" onsubmit="submitProductForm(event)">
+      <div class="form-grid">
+        <div class="field"><label for="product-name">Product code</label><input id="product-name" type="text" autocomplete="off" required /></div>
+        <div class="field"><label>Size</label><div class="chip-row" id="product-size-options"></div><input id="product-size" type="hidden" required /></div>
+        <div class="field"><label>Type</label><div class="chip-row" id="product-type-options"></div><input id="product-type" type="hidden" required /></div>
+        <div class="field"><label>Customer</label><div class="chip-row" id="product-customer-options"></div><input id="product-customer" type="hidden" required /></div>
+        <div class="field"><label for="product-packing">Packing</label><input id="product-packing" type="text" placeholder="20×20" required /></div>
+        <div class="field"><label for="product-nw">NW (kg)</label><input id="product-nw" type="number" step="0.1" min="0" required /></div>
+        <div class="field"><label for="product-gw">GW (kg)</label><input id="product-gw" type="number" step="0.1" min="0" required /></div>
+      </div>
+      <div class="form-footer" style="justify-content:flex-end; gap:10px;">
+        <button class="btn btn-back" type="button" onclick="closeProductModal()">Cancel</button>
+        <button class="btn btn-solid" type="submit" id="product-save-button">Save product</button>
+      </div>
+      <input id="product-id" type="hidden" />
+    </form>
+  </div>
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+
+<div id="contract-image-modal" class="image-modal hidden" onclick="hideContractDetails()">
+  <div class="image-modal-content" onclick="event.stopPropagation()">
+    <button class="image-modal-close" onclick="hideContractDetails()"><i class="ti ti-x" style="font-size:16px;"></i></button>
+    <img id="contract-detail-image" alt="Contract detail preview" src="" />
+  </div>
+</div>
+
+  </main>
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+const DEFAULT_CONTRACTS = [
+  { id:"CTR-2026-041", name:"PT Sinar Mas Agro",       type:"Export", value:"$980K",  status:"Active",   signed:"2026-01-10", start:"1 Jan 2026",  end:"30 Jun 2026",  incoterm:"FOB", currency:"USD", destination:"TOKYO, JAPAN", contact:"Budi Santoso",  commodity:"Palm Oil" },
+  { id:"CTR-2026-038", name:"Global Chem Solutions",   type:"Import", value:"$650K",  status:"Expiring", signed:"2025-11-15", start:"15 Nov 2025", end:"15 May 2026",  incoterm:"CIF", currency:"USD", destination:"ROTTERDAM, NETHERLANDS", contact:"Sara Lim",      commodity:"Chemicals" },
+  { id:"CTR-2026-035", name:"Korea Steel Corp",        type:"Import", value:"$1.2M",  status:"Renewing", signed:"2025-08-01", start:"1 Aug 2025",  end:"1 Aug 2026",   incoterm:"CFR", currency:"USD", destination:"BUSAN, KOREA", contact:"Kim Jinhee",    commodity:"Steel Coil" },
+  { id:"CTR-2026-031", name:"Viet Textile Co.",        type:"Export", value:"$430K",  status:"Active",   signed:"2026-02-01", start:"1 Feb 2026",  end:"31 Jan 2027",  incoterm:"FOB", currency:"USD", destination:"SINGAPORE", contact:"Nguyen Lan",    commodity:"Garments" },
+  { id:"CTR-2026-028", name:"Indo Agri Ltd",           type:"Export", value:"$560K",  status:"Active",   signed:"2026-03-01", start:"1 Mar 2026",  end:"28 Feb 2027",  incoterm:"FOB", currency:"USD", destination:"OSAKA, JAPAN", contact:"Andi Putra",    commodity:"Coffee Beans" },
+  { id:"CTR-2026-025", name:"Japan Electronics",       type:"Import", value:"$1.45M", status:"Active",   signed:"2025-12-01", start:"1 Dec 2025",  end:"30 Nov 2026",  incoterm:"CIF", currency:"JPY", destination:"TOKYO, JAPAN", contact:"Tanaka Yoshi",  commodity:"Electronics" },
+  { id:"CTR-2026-022", name:"Thai Rubber Intl",        type:"Both",   value:"$390K",  status:"Expiring", signed:"2025-05-01", start:"1 May 2025",  end:"30 May 2026",  incoterm:"FOB", currency:"USD", destination:"AUSTRALIA", contact:"Somchai W.",    commodity:"Rubber" },
+  { id:"CTR-2026-019", name:"Aussie Grain Co.",        type:"Import", value:"$720K",  status:"Active",   signed:"2026-01-15", start:"15 Jan 2026", end:"14 Jan 2027",  incoterm:"CFR", currency:"AUD", destination:"TOKYO, JAPAN", contact:"James Hartley", commodity:"Wheat" },
+  { id:"CTR-2026-016", name:"Singapore Hub Logistics", type:"Both",   value:"$340K",  status:"Renewing", signed:"2025-06-01", start:"1 Jun 2025",  end:"31 May 2026",  incoterm:"CIP", currency:"SGD", destination:"BUSAN, KOREA", contact:"Rachel Tan",    commodity:"Mixed Cargo" },
+  { id:"CTR-2026-013", name:"China Steel & Iron",      type:"Import", value:"$880K",  status:"Active",   signed:"2025-10-01", start:"1 Oct 2025",  end:"30 Sep 2026",  incoterm:"CFR", currency:"CNY", destination:"ROTTERDAM, NETHERLANDS", contact:"Zhang Wei",     commodity:"Iron Ore" },
+  { id:"CTR-2026-010", name:"EU Pharma Import",        type:"Import", value:"$510K",  status:"Active",   signed:"2025-11-01", start:"1 Nov 2025",  end:"31 Oct 2026",  incoterm:"CIP", currency:"EUR", destination:"SINGAPORE", contact:"Hans Müller",   commodity:"Pharmaceuticals" },
+  { id:"CTR-2026-007", name:"Myanmar Rice Export",     type:"Export", value:"$290K",  status:"Expiring", signed:"2025-05-01", start:"1 May 2025",  end:"20 May 2026",  incoterm:"FOB", currency:"USD", destination:"CHINA", contact:"Aung Kyaw",     commodity:"Rice" },
+  { id:"CTR-2026-004", name:"India Spice Trade",       type:"Export", value:"$180K",  status:"Active",   signed:"2026-03-01", start:"1 Mar 2026",  end:"28 Feb 2027",  incoterm:"FOB", currency:"INR", destination:"OSAKA, JAPAN", contact:"Priya Sharma",  commodity:"Spices" },
+  { id:"CTR-2026-001", name:"US Import Solutions",     type:"Import", value:"$150K",  status:"Active",   signed:"2026-04-15", start:"15 Apr 2026", end:"14 Apr 2027",  incoterm:"CIF", currency:"USD", destination:"TOKYO, JAPAN", contact:"Mike Johnson",  commodity:"Machinery Parts" },
+];
+
+// Load contracts from localStorage or use defaults
+let CONTRACTS = JSON.parse(localStorage.getItem('contracts')) || DEFAULT_CONTRACTS;
+
+// Save contracts to localStorage
+function saveContracts() {
+  localStorage.setItem('contracts', JSON.stringify(CONTRACTS));
+}
+
+const DEFAULT_SHIPMENTS = [
+  { reference:'SG-HK-2605', bookingNo:'BKG-2026-091', contNo:'MSC U7654321', sealNo:'SL-894421', containerType:'40FT', shippingLine:'MSC', mode:'Sea', origin:'HCMC', destination:'HKG', carrier:'MSC Cargo', cargo:'Electronics', departure:'2026-05-05', etd:'2026-05-05', eta:'2026-05-12', status:'In transit', progress:'75%', capacity:67.7, cartonWeightPerUnit:16.3, grossWeightPerUnit:16.8, sizeRows:[{size:'5L', item:'Frozen shrimp 100/200', packing:'20×20', l:0.12, w:0.10, h:0.08, total:1050},{size:'8L', item:'Shrimp 50/100', packing:'20×20', l:0.14, w:0.11, h:0.08, total:800},{size:'10L', item:'Shrimp 30/50', packing:'10×10', l:0.15, w:0.12, h:0.09, total:600},{size:'2L', item:'Shrimp 20/30', packing:'6×6', l:0.08, w:0.07, h:0.06, total:300}], isNew:false },
+  { reference:'EU-VN-2605', bookingNo:'BKG-2026-095', contNo:'WAN U4423119', sealNo:'SL-521075', containerType:'40FT', shippingLine:'Wan Hai', mode:'Sea', origin:'RTM', destination:'SGN', carrier:'Wan Hai', cargo:'Machinery', departure:'2026-04-28', etd:'2026-04-28', eta:'2026-05-20', status:'In transit', progress:'65%', capacity:67.7, cartonWeightPerUnit:15.8, grossWeightPerUnit:16.4, sizeRows:[{size:'5L', item:'Pump units', packing:'20×10', l:0.18, w:0.12, h:0.10, total:620},{size:'10L', item:'Spare parts', packing:'15×15', l:0.16, w:0.13, h:0.09, total:430}], isNew:false },
+  { reference:'JP-VN-2604', bookingNo:'BKG-2026-099', contNo:'MOL U3322110', sealNo:'SL-221431', containerType:'40FT', shippingLine:'MOL', mode:'Sea', origin:'TYO', destination:'SGN', carrier:'MOL Liner', cargo:'Auto parts', departure:'2026-04-18', etd:'2026-04-18', eta:'2026-05-25', status:'Delayed', progress:'45%', capacity:67.7, cartonWeightPerUnit:14.2, grossWeightPerUnit:14.9, sizeRows:[{size:'8L', item:'Brake kits', packing:'20×15', l:0.16, w:0.12, h:0.09, total:540},{size:'10L', item:'Filters', packing:'12×12', l:0.14, w:0.11, h:0.08, total:380}], isNew:false },
+  { reference:'US-VN-2606', bookingNo:'BKG-2026-103', contNo:'FDX U5589113', sealNo:'SL-904214', containerType:'40FT', shippingLine:'FedEx', mode:'Sea', origin:'LAX', destination:'SGN', carrier:'FedEx Freight', cargo:'Chemicals', departure:'2026-05-18', etd:'2026-05-18', eta:'2026-06-10', status:'Scheduled', progress:'20%', capacity:67.7, cartonWeightPerUnit:18.0, grossWeightPerUnit:18.7, sizeRows:[{size:'5L', item:'Chemical drums', packing:'20×20', l:0.18, w:0.18, h:0.15, total:220}], isNew:false },
+  { reference:'KR-VN-2605', bookingNo:'BKG-2026-107', contNo:'HMM U7766554', sealNo:'SL-110229', containerType:'40FT', shippingLine:'HMM', mode:'Sea', origin:'ICN', destination:'HPH', carrier:'HMM', cargo:'Steel coils', departure:'2026-05-10', etd:'2026-05-10', eta:'2026-05-17', status:'In transit', progress:'80%', capacity:67.7, cartonWeightPerUnit:21.2, grossWeightPerUnit:22.4, sizeRows:[{size:'20L', item:'Steel coils', packing:'12×12', l:0.20, w:0.20, h:0.15, total:550}], isNew:false },
+  { reference:'SG-VN-2607', bookingNo:'BKG-2026-111', contNo:'SIA U3398721', sealNo:'SL-128443', containerType:'40FT', shippingLine:'Singapore Airlines Cargo', mode:'Air', origin:'SIN', destination:'SGN', carrier:'Singapore Airlines Cargo', cargo:'Pharmaceuticals', departure:'2026-05-09', etd:'2026-05-09', eta:'2026-05-09', status:'Arrived', progress:'100%', capacity:67.7, cartonWeightPerUnit:8.5, grossWeightPerUnit:9.1, sizeRows:[{size:'5L', item:'Medical kits', packing:'10×10', l:0.12, w:0.10, h:0.08, total:330}], isNew:false }
+];
+
+let SHIPMENTS = JSON.parse(localStorage.getItem('shipments')) || DEFAULT_SHIPMENTS;
+
+function saveShipments() {
+  localStorage.setItem('shipments', JSON.stringify(SHIPMENTS));
+}
+
+const DEFAULT_BOOKINGS = [
+  { reference:'BKG-2026-091', bookingNo:'BKG-091', customer:'Hapag-Lloyd', invoiceNo:'INV-091', mode:'Sea', origin:'HCMC CY', destination:'HKG', shippingLine:'MSC', carrier:'KT', containers:'2×40HC', cargo:"40'", etd:'2026-05-10', eta:'2026-05-18', sealNumber:'SEAL-091', forwarder:'TM', customsDeclarationDate:'2026-05-12', closingTime:'2026-05-12T14:30', vesselName:'Maersk Elbe', status:'Confirmed', isNew:false },
+  { reference:'BKG-2026-095', bookingNo:'BKG-095', customer:'Evergreen', invoiceNo:'INV-095', mode:'Sea', origin:'RTM CY', destination:'SGN', shippingLine:'OOCL', carrier:'DC', containers:'1×20GP', cargo:"20'", etd:'2026-05-01', eta:'2026-05-22', sealNumber:'SEAL-095', forwarder:'LA', customsDeclarationDate:'2026-05-10', closingTime:'2026-05-10T16:00', vesselName:'OOCL Busan', status:'Draft', isNew:false },
+  { reference:'BKG-2026-099', bookingNo:'BKG-099', customer:'MOL', invoiceNo:'INV-099', mode:'Sea', origin:'TYO CY', destination:'SGN', shippingLine:'INTERASIA', carrier:'KT', containers:'3×40HC', cargo:"40'", etd:'2026-05-05', eta:'2026-05-28', sealNumber:'SEAL-099', forwarder:'TM', customsDeclarationDate:'2026-05-18', closingTime:'2026-05-18T12:00', vesselName:'MOL Truth', status:'Cancelled', isNew:false },
+  { reference:'BKG-2026-103', bookingNo:'BKG-103', customer:'WANHAI', invoiceNo:'INV-103', mode:'Air', origin:'SIN CY', destination:'SGN', shippingLine:'WANHAI', carrier:'DC', containers:'ULD', cargo:"20'", etd:'2026-05-08', eta:'2026-05-09', sealNumber:'SEAL-103', forwarder:'LA', customsDeclarationDate:'2026-05-07', closingTime:'2026-05-07T10:00', vesselName:'Air Express', status:'Confirmed', isNew:false },
+  { reference:'BKG-2026-107', bookingNo:'BKG-107', customer:'ONE', invoiceNo:'INV-107', mode:'Sea', origin:'ICN CY', destination:'HPH', shippingLine:'ONE', carrier:'KT', containers:'5×20GP', cargo:"40'", etd:'2026-05-12', eta:'2026-05-17', sealNumber:'SEAL-107', forwarder:'TM', customsDeclarationDate:'2026-05-15', closingTime:'2026-05-15T15:00', vesselName:'ONE Apus', status:'Confirmed', isNew:false },
+  { reference:'BKG-2026-111', bookingNo:'BKG-111', customer:'Heung-A', invoiceNo:'INV-111', mode:'Sea', origin:'LAX CY', destination:'SGN', shippingLine:'HEUNG-A', carrier:'DC', containers:'4×40HC', cargo:"20'", etd:'2026-05-18', eta:'2026-06-10', sealNumber:'SEAL-111', forwarder:'LA', customsDeclarationDate:'2026-05-20', closingTime:'2026-05-20T17:30', vesselName:'Heung-A Courage', status:'Draft', isNew:false }
+];
+
+let BOOKINGS = JSON.parse(localStorage.getItem('bookings')) || DEFAULT_BOOKINGS;
+let currentBookingEditingReference = null;
+
+function saveBookings() {
+  localStorage.setItem('bookings', JSON.stringify(BOOKINGS));
+}
+
+function showToast(message) {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => toast.classList.add('visible'), 50);
+  setTimeout(() => toast.classList.remove('visible'), 3200);
+  setTimeout(() => { if (toast.parentElement) toast.parentElement.removeChild(toast); }, 3600);
+}
+
+function openShipmentModal() {
+  document.getElementById('shipment-form').reset();
+  document.querySelectorAll('#shipment-modal .field-error').forEach(el => el.textContent = '');
+  document.getElementById('shipment-modal').classList.remove('hidden');
+}
+
+function closeShipmentModal() {
+  document.getElementById('shipment-modal').classList.add('hidden');
+}
+
+function validateShipmentForm() {
+  let valid = true;
+  const fields = [
+    { id:'shipment-reference', error:'error-reference', message:'Reference is required.' },
+    { id:'shipment-mode', error:'error-mode', message:'Mode is required.' },
+    { id:'shipment-origin', error:'error-origin', message:'Origin port is required.' },
+    { id:'shipment-destination', error:'error-destination', message:'Destination port is required.' },
+    { id:'shipment-carrier', error:'error-carrier', message:'Carrier is required.' },
+    { id:'shipment-departure', error:'error-departure', message:'Departure date is required.' },
+    { id:'shipment-eta', error:'error-eta', message:'ETA is required.' },
+    { id:'shipment-status', error:'error-status', message:'Status is required.' },
+    { id:'shipment-progress', error:'error-progress', message:'Progress is required.' }
+  ];
+  fields.forEach(({id,error,message}) => {
+    const field = document.getElementById(id);
+    const errorEl = document.getElementById(error);
+    if (!field.value.trim()) {
+      errorEl.textContent = message;
+      valid = false;
+    } else {
+      errorEl.textContent = '';
+    }
+  });
+  return valid;
+}
+
+function submitShipmentForm(event) {
+  event.preventDefault();
+  if (!validateShipmentForm()) return;
+  const shipment = {
+    reference: document.getElementById('shipment-reference').value.trim(),
+    bookingNo: document.getElementById('shipment-reference').value.trim(),
+    contNo: '',
+    sealNo: '',
+    containerType: '40FT',
+    shippingLine: document.getElementById('shipment-carrier').value.trim() || '—',
+    mode: document.getElementById('shipment-mode').value,
+    origin: document.getElementById('shipment-origin').value.trim(),
+    destination: document.getElementById('shipment-destination').value.trim(),
+    carrier: document.getElementById('shipment-carrier').value.trim(),
+    cargo: document.getElementById('shipment-cargo').value.trim() || 'General cargo',
+    departure: document.getElementById('shipment-departure').value,
+    etd: document.getElementById('shipment-departure').value,
+    eta: document.getElementById('shipment-eta').value,
+    status: document.getElementById('shipment-status').value,
+    progress: document.getElementById('shipment-progress').value,
+    capacity: 67.7,
+    cartonWeightPerUnit: 0,
+    grossWeightPerUnit: 0,
+    sizeRows: [],
+    isNew: true
+  };
+  SHIPMENTS.unshift(shipment);
+  saveShipments();
+  renderShipments();
+  closeShipmentModal();
+  showToast('Shipment saved successfully');
+}
+
+function renderShipments() {
+  const el = document.getElementById('shipment-list');
+  if (!SHIPMENTS.length) {
+    el.innerHTML = '<div class="no-results">No shipments available.</div>';
+    return;
+  }
+  el.innerHTML = SHIPMENTS.map(s => {
+    const statusClass = s.status === 'In transit' ? 'b-blue' : s.status === 'Delayed' ? 'b-amber' : s.status === 'Scheduled' ? 'b-gray' : s.status === 'Arrived' ? 'b-green' : 'b-gray';
+    return `
+      <div class="ctr-card open" onclick="openShipmentDetail('${s.reference}')">
+        <div class="ctr-row">
+          <span class="ctr-id">${s.reference}</span>
+          <div class="ctr-main">
+            <div class="ctr-name">${s.origin} → ${s.destination}</div>
+            <div class="ctr-type">${s.mode} · ${s.carrier} · ${s.cargo}</div>
+          </div>
+          <div class="ctr-right">
+            <span class="badge ${statusClass}">${s.status}</span>
+            ${s.isNew ? '<span class="badge b-teal">New</span>' : ''}
+            <span class="item-date">ETA ${formatDateDisplay(s.eta)}</span>
+          </div>
+        </div>
+        <div class="ctr-body">
+          <div class="ctr-body-inner">
+            <div class="ctr-detail">
+              <div class="detail-grid">
+                <div class="dg"><div class="dg-label">Carrier</div><div class="dg-val">${s.carrier}</div></div>
+                <div class="dg"><div class="dg-label">Progress</div><div class="dg-val">${s.progress}</div></div>
+                <div class="dg"><div class="dg-label">Departure</div><div class="dg-val">${formatDateDisplay(s.departure)}</div></div>
+                <div class="dg"><div class="dg-label">ETA</div><div class="dg-val">${formatDateDisplay(s.eta)}</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function openShipmentDetail(reference) {
+  const shipment = SHIPMENTS.find(s => s.reference === reference);
+  if (!shipment) return;
+  document.getElementById('shipment-list-panel').classList.add('hidden');
+  const panel = document.getElementById('shipment-detail-panel');
+  panel.classList.remove('hidden');
+  renderShipmentDetail(shipment);
+}
+
+function closeShipmentDetail() {
+  document.getElementById('shipment-detail-panel').classList.add('hidden');
+  document.getElementById('shipment-list-panel').classList.remove('hidden');
+}
+
+let currentShipmentDetail = null;
+let currentShipmentRows = [];
+
+function renderShipmentDetail(shipment) {
+  currentShipmentDetail = shipment.reference;
+  currentShipmentRows = shipment.sizeRows ? shipment.sizeRows.map(row => ({ ...row })) : [];
+  document.getElementById('ship-detail-bookingNo').textContent = shipment.bookingNo || shipment.reference;
+  document.getElementById('ship-detail-contNo').textContent = shipment.contNo || '—';
+  document.getElementById('ship-detail-sealNo').textContent = shipment.sealNo || '—';
+  document.getElementById('ship-detail-containerType').textContent = shipment.containerType || '40FT';
+  document.getElementById('ship-detail-shippingLine').textContent = shipment.shippingLine || shipment.carrier || '—';
+  document.getElementById('ship-detail-etd').textContent = formatDateDisplay(shipment.etd || shipment.departure);
+  document.getElementById('ship-detail-route').textContent = `${shipment.origin} → ${shipment.destination}`;
+  document.getElementById('ship-detail-carrier').textContent = shipment.carrier || '—';
+  document.getElementById('ship-detail-status').textContent = shipment.status || '—';
+  document.getElementById('ship-detail-capacity').textContent = shipment.capacity != null ? shipment.capacity.toFixed(1) : '67.7';
+  renderShipmentDetailRows();
+  recalculateShipmentDetail();
+}
+
+function renderShipmentDetailRows() {
+  const tbody = document.getElementById('shipment-size-body');
+  if (!currentShipmentRows.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="shipment-detail-empty">No size rows configured. Use Add line to create a row.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = currentShipmentRows.map((row, index) => {
+    const unitVolume = (row.l * row.w * row.h) || 0;
+    const sizeVolume = unitVolume * (row.total || 0);
+    const dims = `${row.l.toFixed(2)}×${row.w.toFixed(2)}×${row.h.toFixed(2)}`;
+    return `
+      <tr data-row-index="${index}">
+        <td>${row.size}</td>
+        <td>${row.item}</td>
+        <td>${row.packing}</td>
+        <td>
+          ${dims}
+          <div class="small-note">m³/dv ${unitVolume.toFixed(3)}</div>
+        </td>
+        <td><input type="number" min="0" value="${row.total}" onchange="updateShipmentRow(${index}, this.value)" /></td>
+        <td>${unitVolume.toFixed(3)}</td>
+        <td>${sizeVolume.toFixed(3)}</td>
+        <td><button class="btn-icon" type="button" onclick="removeShipmentDetailRow(${index})">×</button></td>
+      </tr>`;
+  }).join('');
+}
+
+function updateShipmentRow(index, value) {
+  currentShipmentRows[index].total = parseInt(value, 10) || 0;
+  renderShipmentDetailRows();
+  recalculateShipmentDetail();
+}
+
+function addShipmentDetailRow() {
+  currentShipmentRows.push({ size:'New', item:'New item', packing:'1×1', l:0.10, w:0.10, h:0.10, total:0 });
+  renderShipmentDetailRows();
+  recalculateShipmentDetail();
+}
+
+function removeShipmentDetailRow(index) {
+  currentShipmentRows.splice(index, 1);
+  renderShipmentDetailRows();
+  recalculateShipmentDetail();
+}
+
+function recalculateShipmentDetail() {
+  const shipment = SHIPMENTS.find(s => s.reference === currentShipmentDetail) || {};
+  const totalCartons = currentShipmentRows.reduce((sum, row) => sum + (parseInt(row.total, 10) || 0), 0);
+  const totalVolume = currentShipmentRows.reduce((sum, row) => sum + ((row.l * row.w * row.h) || 0) * (parseInt(row.total, 10) || 0), 0);
+  const capacity = shipment.capacity != null ? shipment.capacity : 67.7;
+  const remaining = Math.max(0, capacity - totalVolume);
+  const percent = capacity > 0 ? Math.min(100, (totalVolume / capacity) * 100) : 0;
+  const nw = (shipment.cartonWeightPerUnit || 0) * totalCartons;
+  const gw = (shipment.grossWeightPerUnit || 0) * totalCartons;
+  document.getElementById('ship-detail-volume-used').textContent = totalVolume.toFixed(3);
+  document.getElementById('ship-detail-volume-remaining').textContent = remaining.toFixed(3);
+  document.getElementById('ship-detail-total-cartons').textContent = totalCartons;
+  document.getElementById('ship-detail-total-nw').textContent = `${nw.toFixed(0)} kg`;
+  document.getElementById('ship-detail-total-gw').textContent = `${gw.toFixed(0)} kg`;
+  document.getElementById('ship-detail-grand-total').textContent = totalCartons;
+  document.getElementById('ship-detail-grand-volume').textContent = totalVolume.toFixed(3);
+  const progress = document.getElementById('ship-detail-progress');
+  progress.style.width = `${percent}%`;
+  if (percent >= 95) {
+    progress.style.background = 'var(--accent-red)';
+  } else if (percent >= 80) {
+    progress.style.background = 'var(--accent-amber)';
+  } else {
+    progress.style.background = 'var(--accent-green)';
+  }
+}
+
+function filterShipments() {
+  const query = (document.getElementById('shipment-search').value || '').toLowerCase();
+  const status = document.getElementById('shipment-filter-status').value;
+  const mode = document.getElementById('shipment-filter-mode').value;
+  const filtered = SHIPMENTS.filter(s => {
+    const matchesText = !query || [s.reference, s.origin, s.destination, s.carrier, s.cargo, s.bookingNo, s.shippingLine].some(field => String(field || '').toLowerCase().includes(query));
+    const matchesStatus = !status || s.status === status;
+    const matchesMode = !mode || s.mode === mode;
+    return matchesText && matchesStatus && matchesMode;
+  });
+  const el = document.getElementById('shipment-list');
+  if (!filtered.length) {
+    el.innerHTML = '<div class="no-results">No shipments match your filter.</div>';
+    return;
+  }
+  el.innerHTML = filtered.map(s => {
+    const statusClass = s.status === 'In transit' ? 'b-blue' : s.status === 'Delayed' ? 'b-amber' : s.status === 'Scheduled' ? 'b-gray' : s.status === 'Arrived' ? 'b-green' : 'b-gray';
+    return `
+      <div class="ctr-card open">
+        <div class="ctr-row">
+          <span class="ctr-id">${s.reference}</span>
+          <div class="ctr-main">
+            <div class="ctr-name">${s.origin} → ${s.destination}</div>
+            <div class="ctr-type">${s.mode} · ${s.carrier} · ${s.cargo}</div>
+          </div>
+          <div class="ctr-right">
+            <span class="badge ${statusClass}">${s.status}</span>
+            ${s.isNew ? '<span class="badge b-teal">New</span>' : ''}
+            <span class="item-date">ETA ${formatDateDisplay(s.eta)}</span>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function openBookingModal(reference = null) {
+  closeBookingDetailModal();
+  currentBookingEditingReference = reference;
+  document.getElementById('booking-form').reset();
+  document.querySelectorAll('#booking-modal .field-error').forEach(el => el.textContent = '');
+  const label = document.getElementById('booking-modal-label');
+  const title = document.getElementById('booking-modal-title');
+  const submitBtn = document.getElementById('booking-save-button');
+  if (reference) {
+    const booking = BOOKINGS.find(b => b.reference === reference);
+    if (booking) {
+      label.textContent = 'Edit booking';
+      title.textContent = 'Update booking details';
+      submitBtn.textContent = 'Save changes';
+      document.getElementById('booking-bookingNo').value = booking.bookingNo || '';
+      document.getElementById('booking-customer').value = booking.customer || '';
+      document.getElementById('booking-mode').value = booking.mode || '';
+      document.getElementById('booking-origin').value = booking.origin || '';
+      document.getElementById('booking-destination').value = booking.destination || '';
+      document.getElementById('booking-shippingLine').value = booking.shippingLine || '';
+      document.getElementById('booking-carrier').value = booking.carrier || '';
+      document.getElementById('booking-forwarder').value = booking.forwarder || '';
+      document.getElementById('booking-invoice').value = booking.invoiceNo || '';
+      document.getElementById('booking-containers').value = booking.containers || '';
+      document.getElementById('booking-cargo').value = booking.cargo || '';
+      document.getElementById('booking-etd').value = booking.etd || '';
+      document.getElementById('booking-eta').value = booking.eta || '';
+      document.getElementById('booking-vesselName').value = booking.vesselName || '';
+      document.getElementById('booking-sealNumber').value = booking.sealNumber || '';
+      document.getElementById('booking-customsDate').value = booking.customsDeclarationDate || '';
+      document.getElementById('booking-closingTime').value = booking.closingTime || '';
+      document.getElementById('booking-status').value = booking.status || '';
+    }
+  } else {
+    label.textContent = 'New booking';
+    title.textContent = 'Create a new booking';
+    submitBtn.textContent = 'Save booking';
+  }
+  document.getElementById('booking-modal').classList.remove('hidden');
+}
+
+function closeBookingModal() {
+  document.getElementById('booking-modal').classList.add('hidden');
+}
+
+function validateBookingForm() {
+  let valid = true;
+  const fields = [
+    { id:'booking-bookingNo', error:'error-booking-bookingNo', message:'Booking No. is required.' },
+    { id:'booking-customer', error:'error-booking-customer', message:'Customer is required.' },
+    { id:'booking-mode', error:'error-booking-mode', message:'Mode is required.' },
+    { id:'booking-origin', error:'error-booking-origin', message:'Container Yard is required.' },
+    { id:'booking-destination', error:'error-booking-destination', message:'Destination port is required.' },
+    { id:'booking-shippingLine', error:'error-booking-shippingLine', message:'Shipping line is required.' },
+    { id:'booking-carrier', error:'error-booking-carrier', message:'Carrier is required.' },
+    { id:'booking-forwarder', error:'error-booking-forwarder', message:'Forwarder is required.' },
+    { id:'booking-etd', error:'error-booking-etd', message:'ETD is required.' },
+    { id:'booking-eta', error:'error-booking-eta', message:'ETA is required.' },
+    { id:'booking-vesselName', error:'error-booking-vesselName', message:'Vessel name is required.' },
+    { id:'booking-customsDate', error:'error-booking-customsDate', message:'Customs declaration date is required.' },
+    { id:'booking-closingTime', error:'error-booking-closingTime', message:'Closing time is required.' },
+    { id:'booking-status', error:'error-booking-status', message:'Status is required.' }
+  ];
+  fields.forEach(({id,error,message}) => {
+    const field = document.getElementById(id);
+    const errorEl = document.getElementById(error);
+    if (!field.value.trim()) {
+      errorEl.textContent = message;
+      valid = false;
+    } else {
+      errorEl.textContent = '';
+    }
+  });
+  return valid;
+}
+
+function submitBookingForm(event) {
+  event.preventDefault();
+  if (!validateBookingForm()) return;
+  const bookingData = {
+    reference: currentBookingEditingReference || 'BKG-' + Date.now(),
+    bookingNo: document.getElementById('booking-bookingNo').value.trim(),
+    customer: document.getElementById('booking-customer').value.trim(),
+    invoiceNo: document.getElementById('booking-invoice').value.trim(),
+    mode: document.getElementById('booking-mode').value,
+    origin: document.getElementById('booking-origin').value.trim(),
+    destination: document.getElementById('booking-destination').value.trim(),
+    shippingLine: document.getElementById('booking-shippingLine').value,
+    carrier: document.getElementById('booking-carrier').value,
+    forwarder: document.getElementById('booking-forwarder').value,
+    containers: document.getElementById('booking-containers').value.trim(),
+    cargo: document.getElementById('booking-cargo').value,
+    etd: document.getElementById('booking-etd').value,
+    eta: document.getElementById('booking-eta').value,
+    vesselName: document.getElementById('booking-vesselName').value.trim(),
+    sealNumber: document.getElementById('booking-sealNumber').value.trim(),
+    customsDeclarationDate: document.getElementById('booking-customsDate').value,
+    closingTime: document.getElementById('booking-closingTime').value,
+    status: document.getElementById('booking-status').value,
+    isNew: true
+  };
+  if (currentBookingEditingReference) {
+    const index = BOOKINGS.findIndex(b => b.reference === currentBookingEditingReference);
+    if (index !== -1) { BOOKINGS[index] = { ...BOOKINGS[index], ...bookingData, isNew:false }; }
+  } else {
+    BOOKINGS.unshift(bookingData);
+  }
+  saveBookings();
+  renderBookings();
+  closeBookingModal();
+  currentBookingEditingReference = null;
+  showToast('Booking saved successfully');
+}
+
+function showBookingDetail(reference) {
+  const booking = BOOKINGS.find(b => b.reference === reference);
+  if (!booking) return;
+  currentBookingEditingReference = booking.reference;
+  document.getElementById('detail-bookingNo').textContent = booking.bookingNo || '';
+  document.getElementById('detail-customer').textContent = booking.customer || '';
+  document.getElementById('detail-invoiceNo').textContent = booking.invoiceNo || '';
+  document.getElementById('detail-status').textContent = booking.status || '';
+  document.getElementById('detail-mode').textContent = booking.mode || '';
+  document.getElementById('detail-carrier').textContent = booking.carrier || '';
+  document.getElementById('detail-shippingLine').textContent = booking.shippingLine || '';
+  document.getElementById('detail-forwarder').textContent = booking.forwarder || '';
+  document.getElementById('detail-origin').textContent = booking.origin || '';
+  document.getElementById('detail-destination').textContent = booking.destination || '';
+  document.getElementById('detail-containers').textContent = booking.containers || '';
+  document.getElementById('detail-cargo').textContent = booking.cargo || '';
+  document.getElementById('detail-vesselName').textContent = booking.vesselName || '';
+  document.getElementById('detail-sealNumber').textContent = booking.sealNumber || '';
+  document.getElementById('detail-etd').textContent = formatDateDisplay(booking.etd);
+  document.getElementById('detail-eta').textContent = formatDateDisplay(booking.eta);
+  document.getElementById('detail-customsDate').textContent = formatDateDisplay(booking.customsDeclarationDate);
+  document.getElementById('detail-closingTime').textContent = formatDateTimeDisplay(booking.closingTime);
+  document.getElementById('detail-reference').textContent = booking.reference || '';
+  document.getElementById('booking-detail-modal').classList.remove('hidden');
+}
+
+function closeBookingDetailModal() {
+  document.getElementById('booking-detail-modal').classList.add('hidden');
+}
+
+function renderBookings() {
+  const el = document.getElementById('booking-list');
+  if (!BOOKINGS.length) {
+    el.innerHTML = '<div class="no-results">No bookings available.</div>';
+    return;
+  }
+  const sortedBookings = [...BOOKINGS].sort((a, b) => {
+    const da = a.customsDeclarationDate ? new Date(a.customsDeclarationDate).getTime() : Infinity;
+    const db = b.customsDeclarationDate ? new Date(b.customsDeclarationDate).getTime() : Infinity;
+    return da - db;
+  });
+  el.innerHTML = sortedBookings.map(b => {
+    const statusClass = b.status === 'Confirmed' ? 'b-green' : b.status === 'Draft' ? 'b-amber' : b.status === 'Cancelled' ? 'b-red' : 'b-gray';
+    return `
+      <div class="ctr-card" onclick="showBookingDetail('${b.reference}')">
+        <div class="ctr-row">
+          <span class="ctr-id">${b.bookingNo || 'Booking'}</span>
+          <div class="ctr-main">
+            <div class="ctr-name">${b.customer || 'Customer'}</div>
+            <div class="ctr-type">${b.mode} · ${b.shippingLine} · ${b.origin} → ${b.destination}</div>
+          </div>
+          <div class="ctr-right">
+            <span class="badge ${statusClass}">${b.status}</span>
+            <span class="ctr-val">${b.invoiceNo || ''}</span>
+            <span class="item-date">CD ${formatDateDisplay(b.customsDeclarationDate)}</span>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function filterBookings() {
+  const query = (document.getElementById('booking-search').value || '').toLowerCase();
+  const status = document.getElementById('booking-filter-status').value;
+  const mode = document.getElementById('booking-filter-mode').value;
+  const filtered = BOOKINGS.filter(b => {
+    const matchesText = !query || [b.bookingNo, b.customer, b.invoiceNo, b.origin, b.destination, b.shippingLine, b.carrier, b.forwarder, b.containers, b.cargo, b.vesselName].some(field => String(field).toLowerCase().includes(query));
+    const matchesStatus = !status || b.status === status;
+    const matchesMode = !mode || b.mode === mode;
+    return matchesText && matchesStatus && matchesMode;
+  });
+  const sorted = filtered.sort((a, b) => {
+    const da = a.customsDeclarationDate ? new Date(a.customsDeclarationDate).getTime() : Infinity;
+    const db = b.customsDeclarationDate ? new Date(b.customsDeclarationDate).getTime() : Infinity;
+    return da - db;
+  });
+  const el = document.getElementById('booking-list');
+  if (!sorted.length) {
+    el.innerHTML = '<div class="no-results">No bookings match your filter.</div>';
+    return;
+  }
+  el.innerHTML = sorted.map(b => {
+    const statusClass = b.status === 'Confirmed' ? 'b-green' : b.status === 'Draft' ? 'b-amber' : b.status === 'Cancelled' ? 'b-red' : 'b-gray';
+    return `
+      <div class="ctr-card" onclick="showBookingDetail('${b.reference}')">
+        <div class="ctr-row">
+          <span class="ctr-id">${b.bookingNo || 'Booking'}</span>
+          <div class="ctr-main">
+            <div class="ctr-name">${b.customer || 'Customer'}</div>
+            <div class="ctr-type">${b.mode} · ${b.shippingLine} · ${b.origin} → ${b.destination}</div>
+          </div>
+          <div class="ctr-right">
+            <span class="badge ${statusClass}">${b.status}</span>
+            <span class="ctr-val">${b.invoiceNo || ''}</span>
+            <span class="item-date">CD ${formatDateDisplay(b.customsDeclarationDate)}</span>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+const PRODUCT_SIZES = ['2L','3L','4L','5L','6L','8L','10L','20L'];
+const PRODUCT_TYPES = ['SU-H','COOK ALIVE','SU','COOK','B.SU','NOBASHI','NOBASHI PREDUST','EBIFRY','RAW'];
+const PRODUCT_CUSTOMERS = ['F','UMI','SO','SKR','KG'];
+const DEFAULT_MONTH_COLUMNS = ['2026-05','2026-06','2026-07','2026-08'];
+const DEFAULT_PRODUCTS = [
+  { id:'P001', size:'5L', name:'Shrimp 100/200', type:'SU-H', packing:'20×20', customer:'F', nw:16.0, gw:16.8, months:{'2026-05':1050,'2026-06':980,'2026-07':920,'2026-08':860} },
+  { id:'P002', size:'8L', name:'Shrimp 50/100', type:'SU', packing:'20×20', customer:'UMI', nw:16.0, gw:16.8, months:{'2026-05':800,'2026-06':760,'2026-07':720,'2026-08':680} },
+  { id:'P003', size:'10L', name:'Shrimp 30/50', type:'COOK', packing:'10×10', customer:'SO', nw:10.0, gw:10.5, months:{'2026-05':600,'2026-06':560,'2026-07':520,'2026-08':480} },
+  { id:'P004', size:'2L', name:'Shrimp 20/30', type:'B.SU', packing:'6×6', customer:'SKR', nw:16.0, gw:16.8, months:{'2026-05':300,'2026-06':280,'2026-07':260,'2026-08':240} },
+  { id:'P005', size:'4L', name:'Shrimp nobashi 8P', type:'NOBASHI', packing:'10×10', customer:'F', nw:10.0, gw:10.6, months:{'2026-05':450,'2026-06':420,'2026-07':400,'2026-08':380} },
+  { id:'P006', size:'3L', name:'Shrimp ebifry 6P', type:'EBIFRY', packing:'12×12', customer:'KG', nw:12.0, gw:12.5, months:{'2026-05':200,'2026-06':190,'2026-07':180,'2026-08':170} },
+  { id:'P007', size:'6L', name:'Shrimp RAW 70/90', type:'RAW', packing:'20×20', customer:'UMI', nw:16.0, gw:16.8, months:{'2026-05':380,'2026-06':360,'2026-07':340,'2026-08':320} },
+  { id:'P008', size:'5L', name:'Shrimp cook alive 4P', type:'COOK ALIVE', packing:'20×20', customer:'F', nw:16.0, gw:16.8, months:{'2026-05':520,'2026-06':500,'2026-07':480,'2026-08':460} }
+];
+let MONTH_COLUMNS = JSON.parse(localStorage.getItem('productMonthColumns')) || DEFAULT_MONTH_COLUMNS;
+let PRODUCTS = JSON.parse(localStorage.getItem('products')) || DEFAULT_PRODUCTS;
+let PRODUCT_SORT = { field:'size', direction:'asc' };
+let currentProductId = null;
+let rowEditState = { id: null, months: {} };
+let MONTH_CONTROL_VISIBLE = false;
+
+function saveProducts() {
+  localStorage.setItem('products', JSON.stringify(PRODUCTS));
+}
+
+function saveMonthColumns() {
+  localStorage.setItem('productMonthColumns', JSON.stringify(MONTH_COLUMNS));
+}
+
+function formatMonthLabel(key) {
+  const date = new Date(`${key}-01`);
+  return `${date.toLocaleString('en-US', { month: 'short' })}/${key.slice(2)}`;
+}
+
+function monthInit(product) {
+  product.months = product.months || {};
+  MONTH_COLUMNS.forEach(month => {
+    if (!(month in product.months)) {
+      product.months[month] = 0;
+    }
+  });
+}
+
+function renderProductChips() {
+  const sizeContainer = document.getElementById('product-size-options');
+  const typeContainer = document.getElementById('product-type-options');
+  const customerContainer = document.getElementById('product-customer-options');
+  sizeContainer.innerHTML = PRODUCT_SIZES.map(size => `<button type="button" class="chip" onclick="selectProductChip('size','${size}')">${size}</button>`).join('');
+  typeContainer.innerHTML = PRODUCT_TYPES.map(type => `<button type="button" class="chip" onclick="selectProductChip('type','${type}')">${type}</button>`).join('');
+  customerContainer.innerHTML = PRODUCT_CUSTOMERS.map(customer => `<button type="button" class="chip" onclick="selectProductChip('customer','${customer}')">${customer}</button>`).join('');
+}
+
+function selectProductChip(group, value) {
+  document.getElementById(`product-${group}`).value = value;
+  document.querySelectorAll(`#product-${group}-options .chip`).forEach(chip => {
+    chip.classList.toggle('active', chip.textContent === value);
+  });
+}
+
+function openProductModal(id = null) {
+  currentProductId = id;
+  document.getElementById('product-form').reset();
+  document.getElementById('product-id').value = id || '';
+  document.getElementById('product-size').value = '';
+  document.getElementById('product-type').value = '';
+  document.getElementById('product-customer').value = '';
+  selectProductChip('size','');
+  selectProductChip('type','');
+  selectProductChip('customer','');
+  if (id) {
+    const product = PRODUCTS.find(item => item.id === id);
+    if (product) {
+      document.getElementById('product-modal-label').textContent = 'Edit product';
+      document.getElementById('product-modal-title').textContent = 'Edit product';
+      document.getElementById('product-save-button').textContent = 'Update product';
+      document.getElementById('product-name').value = product.name;
+      document.getElementById('product-packing').value = product.packing;
+      document.getElementById('product-nw').value = product.nw;
+      document.getElementById('product-gw').value = product.gw;
+      selectProductChip('size', product.size);
+      selectProductChip('type', product.type);
+      selectProductChip('customer', product.customer);
+    }
+  } else {
+    document.getElementById('product-modal-label').textContent = 'Add product';
+    document.getElementById('product-modal-title').textContent = 'Add new product';
+    document.getElementById('product-save-button').textContent = 'Save product';
+  }
+  document.getElementById('product-modal').classList.remove('hidden');
+}
+
+function closeProductModal() {
+  document.getElementById('product-modal').classList.add('hidden');
+}
+
+function getProductSortValue(item, field) {
+  if (field === 'size') {
+    return parseFloat(item.size) || item.size;
+  }
+  if (field === 'nw' || field === 'gw') {
+    return item[field] || 0;
+  }
+  return String(item[field] || '').toLowerCase();
+}
+
+function sortProducts(field) {
+  if (PRODUCT_SORT.field === field) {
+    PRODUCT_SORT.direction = PRODUCT_SORT.direction === 'asc' ? 'desc' : 'asc';
+  } else {
+    PRODUCT_SORT.field = field;
+    PRODUCT_SORT.direction = 'asc';
+  }
+  filterProducts();
+}
+
+function openMonthPicker() {
+  const picker = document.getElementById('add-month-picker');
+  if (!picker) return;
+  if (typeof picker.showPicker === 'function') {
+    picker.showPicker();
+  } else {
+    picker.focus();
+    picker.click();
+  }
+}
+
+function addMonthFromPicker(event) {
+  const value = event.target.value;
+  if (!value) return;
+  addMonth(value);
+  event.target.value = '';
+}
+
+function addMonth(value) {
+  if (MONTH_COLUMNS.includes(value)) {
+    showToast('Month already exists');
+    return;
+  }
+  MONTH_COLUMNS.push(value);
+  MONTH_COLUMNS.sort();
+  PRODUCTS.forEach(monthInit);
+  saveMonthColumns();
+  saveProducts();
+  renderProductTableHead();
+  filterProducts();
+  showToast('Month added');
+}
+
+function removeMonth(month) {
+  if (!confirm(`Delete month ${formatMonthLabel(month)} for all products?`)) return;
+  MONTH_COLUMNS = MONTH_COLUMNS.filter(m => m !== month);
+  PRODUCTS.forEach(product => {
+    if (product.months) delete product.months[month];
+  });
+  saveMonthColumns();
+  saveProducts();
+  renderProductTableHead();
+  filterProducts();
+  showToast('Month removed');
+}
+
+function toggleMonthControlRow() {
+  const row = document.querySelector('.month-actions-row');
+  const button = document.getElementById('toggle-month-delete');
+  if (!row) return;
+  MONTH_CONTROL_VISIBLE = !MONTH_CONTROL_VISIBLE;
+  row.classList.toggle('hidden', !MONTH_CONTROL_VISIBLE);
+  if (button) {
+    button.textContent = MONTH_CONTROL_VISIBLE ? '🙈' : '👁';
+  }
+}
+
+function renderProductTableHead() {
+  const thead = document.getElementById('product-table-head');
+  const monthActions = MONTH_COLUMNS.map(month => `<th class="month-action-cell"><button class="btn btn-back btn-small" type="button" onclick="removeMonth('${month}')">Delete</button></th>`).join('');
+  const monthLabels = MONTH_COLUMNS.map(month => `<th>${formatMonthLabel(month)}</th>`).join('');
+  const monthRowClass = MONTH_CONTROL_VISIBLE ? '' : 'hidden';
+  thead.innerHTML = `
+    <tr class="month-actions-row ${monthRowClass}">
+      <th colspan="6"></th>
+      ${monthActions}
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+    <tr>
+      <th>#</th>
+      <th class="sortable" onclick="sortProducts('size')">Size <span id="sort-size"></span></th>
+      <th class="sortable" onclick="sortProducts('name')">Product code <span id="sort-name"></span></th>
+      <th class="sortable" onclick="sortProducts('type')">Type <span id="sort-type"></span></th>
+      <th>Packing</th>
+      <th class="sortable" onclick="sortProducts('customer')">Customer <span id="sort-customer"></span></th>
+      ${monthLabels}
+      <th>Total Ctns</th>
+      <th class="sortable" onclick="sortProducts('nw')">NW (kg) <span id="sort-nw"></span></th>
+      <th class="sortable" onclick="sortProducts('gw')">GW (kg) <span id="sort-gw"></span></th>
+      <th>Actions</th>
+    </tr>
+  `;
+}
+
+function computeTotal(months) {
+  return MONTH_COLUMNS.reduce((sum, month) => sum + (parseInt(months[month] || 0, 10) || 0), 0);
+}
+
+function filterProducts() {
+  const query = (document.getElementById('product-search').value || '').toLowerCase();
+  const size = document.getElementById('product-size-filter').value;
+  const type = document.getElementById('product-type-filter').value;
+  const customer = document.getElementById('product-customer-filter').value;
+  const filtered = PRODUCTS.filter(product => {
+    const text = [product.name, product.id, product.size, product.type, product.customer, product.packing].join(' ').toLowerCase();
+    const matchesText = !query || text.includes(query);
+    const matchesSize = !size || product.size === size;
+    const matchesType = !type || product.type === type;
+    const matchesCustomer = !customer || product.customer === customer;
+    return matchesText && matchesSize && matchesType && matchesCustomer;
+  });
+  renderProductTableHead();
+  renderProducts(filtered);
+}
+
+function toggleDeleteMenu(id) {
+  document.querySelectorAll('[id^="delete-menu-"]').forEach(el => {
+    if (el.id !== `delete-menu-${id}`) el.classList.add('hidden');
+  });
+  const menu = document.getElementById(`delete-menu-${id}`);
+  if (menu) menu.classList.toggle('hidden');
+}
+
+function startRowEdit(id) {
+  const product = PRODUCTS.find(item => item.id === id);
+  if (!product) return;
+  rowEditState.id = id;
+  rowEditState.months = { ...product.months };
+  renderProducts();
+}
+
+function cancelRowEdit() {
+  rowEditState.id = null;
+  rowEditState.months = {};
+  renderProducts();
+}
+
+function updateRowMonth(id, month, value) {
+  if (rowEditState.id !== id) return;
+  rowEditState.months[month] = parseInt(value, 10) || 0;
+  renderProducts();
+}
+
+function saveRowEdit(id) {
+  const product = PRODUCTS.find(item => item.id === id);
+  if (!product) return;
+  product.months = { ...rowEditState.months };
+  saveProducts();
+  rowEditState.id = null;
+  rowEditState.months = {};
+  renderProducts();
+  showToast('Row saved');
+}
+
+function renderProducts(list = PRODUCTS) {
+  const tbody = document.getElementById('product-body');
+  const sorted = [...list].sort((a, b) => {
+    const aVal = getProductSortValue(a, PRODUCT_SORT.field);
+    const bVal = getProductSortValue(b, PRODUCT_SORT.field);
+    if (aVal < bVal) return PRODUCT_SORT.direction === 'asc' ? -1 : 1;
+    if (aVal > bVal) return PRODUCT_SORT.direction === 'asc' ? 1 : -1;
+    return 0;
+  });
+  ['size','name','type','customer','nw','gw'].forEach(field => {
+    const icon = document.getElementById(`sort-${field}`);
+    if (!icon) return;
+    icon.textContent = PRODUCT_SORT.field === field ? (PRODUCT_SORT.direction === 'asc' ? '▲' : '▼') : '';
+  });
+  if (!sorted.length) {
+    tbody.innerHTML = '<tr><td colspan="'+(6 + MONTH_COLUMNS.length + 4)+'" class="no-results">No products match your filter.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = sorted.map((product, index) => {
+    monthInit(product);
+    const isEditing = rowEditState.id === product.id;
+    const total = computeTotal(product.months);
+    const monthCells = MONTH_COLUMNS.map(month => {
+      const value = isEditing ? rowEditState.months[month] : product.months[month] || 0;
+      return isEditing
+        ? `<td><input type="number" min="0" value="${value}" onchange="updateRowMonth('${product.id}','${month}', this.value)" style="width:90px;" /></td>`
+        : `<td>${value}</td>`;
+    }).join('');
+    const actionButtons = isEditing
+      ? `<button type="button" class="icon-button" title="Save" onclick="event.stopPropagation(); saveRowEdit('${product.id}')"><i class="ti ti-check"></i></button><button type="button" class="icon-button" title="Cancel" onclick="event.stopPropagation(); cancelRowEdit()"><i class="ti ti-x"></i></button>`
+      : `<button type="button" class="icon-button" title="Edit" onclick="event.stopPropagation(); startRowEdit('${product.id}')"><i class="ti ti-pencil"></i></button><button type="button" class="icon-button" title="More" onclick="event.stopPropagation(); toggleDeleteMenu('${product.id}')">...</button><button type="button" id="delete-menu-${product.id}" class="icon-button hidden" title="Delete" onclick="event.stopPropagation(); deleteProduct('${product.id}')"><i class="ti ti-trash"></i></button>`;
+    return `
+      <tr>
+        <td>${index + 1}</td>
+        <td>${product.size}</td>
+        <td>${product.name}</td>
+        <td><span class="pill-sm">${product.type}</span></td>
+        <td>${product.packing}</td>
+        <td><span class="pill-sm">${product.customer}</span></td>
+        ${monthCells}
+        <td>${total}</td>
+        <td>${product.nw.toFixed(1)}</td>
+        <td>${product.gw.toFixed(1)}</td>
+        <td class="row-actions">${actionButtons}</td>
+      </tr>`;
+  }).join('');
+}
+
+function submitProductForm(event) {
+  event.preventDefault();
+  const id = document.getElementById('product-id').value || `P${Date.now()}`;
+  const name = document.getElementById('product-name').value.trim();
+  const size = document.getElementById('product-size').value;
+  const type = document.getElementById('product-type').value;
+  const customer = document.getElementById('product-customer').value;
+  const packing = document.getElementById('product-packing').value.trim();
+  const nw = parseFloat(document.getElementById('product-nw').value) || 0;
+  const gw = parseFloat(document.getElementById('product-gw').value) || 0;
+  if (!name || !size || !type || !customer) {
+    showToast('Please enter code, size, type, and customer.');
+    return;
+  }
+  const index = PRODUCTS.findIndex(item => item.id === id);
+  const product = { id, name, size, type, packing, customer, nw, gw, months: {} };
+  if (index >= 0) {
+    product.months = { ...PRODUCTS[index].months };
+    PRODUCTS[index] = product;
+  } else {
+    monthInit(product);
+    PRODUCTS.unshift(product);
+  }
+  saveProducts();
+  closeProductModal();
+  filterProducts();
+  showToast('Product saved');
+}
+
+function deleteProduct(id) {
+  if (!confirm('Are you sure you want to delete this product?')) return;
+  PRODUCTS = PRODUCTS.filter(item => item.id !== id);
+  saveProducts();
+  filterProducts();
+  showToast('Product deleted');
+}
+
+function initializeProductPage() {
+  MONTH_COLUMNS.sort();
+  PRODUCTS.forEach(monthInit);
+  renderProductChips();
+  renderProductTableHead();
+  renderProducts();
+}
+
+// Initial render on page load
+document.addEventListener('DOMContentLoaded', function() {
+  if (document.getElementById('page-contracts').classList.contains('active')) {
+    filterContracts();
+  }
+  if (document.getElementById('page-shipments').classList.contains('active')) {
+    renderShipments();
+  }
+  if (document.getElementById('page-bookings').classList.contains('active')) {
+    renderBookings();
+  }
+  if (document.getElementById('page-products').classList.contains('active')) {
+    initializeProductPage();
+  }
+});
+const BADGE = { Active:"b-green", Expiring:"b-amber", Renewing:"b-blue" };
+
+// ── PAGE NAV ─────────────────────────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const highlight = id === 'page-add-contract' ? 'page-contracts' : id;
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.page === highlight);
+  });
+  window.scrollTo(0, 0);
+  if (id === 'page-contracts' || id === 'page-add-contract') { filterContracts(); }
+  if (id === 'page-shipments') { renderShipments(); }
+  if (id === 'page-bookings') { renderBookings(); }
+  if (id === 'page-products') { initializeProductPage(); }
+}
+
+function navigateSidebar(event) {
+  const pageId = event.currentTarget.dataset.page;
+  if (pageId) showPage(pageId);
+}
+
+function formatDateDisplay(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  return date.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function formatDateTimeDisplay(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  return date.toLocaleString('en-US', {
+    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+  });
+}
+
+function submitNewContract(event) {
+  event.preventDefault();
+  const id = document.getElementById('new-contract-id').value.trim();
+  const name = document.getElementById('new-contract-name').value.trim();
+  const status = document.getElementById('new-contract-status').value;
+  const value = document.getElementById('new-contract-value').value.trim();
+  const currency = document.getElementById('new-contract-currency').value;
+  const incoterm = document.getElementById('new-contract-incoterm').value;
+  const signed = document.getElementById('new-contract-signed').value;
+  const start = formatDateDisplay(document.getElementById('new-contract-start').value);
+  const end = formatDateDisplay(document.getElementById('new-contract-end').value);
+  const destination = document.getElementById('new-contract-destination').value;
+  const commodity = document.getElementById('new-contract-commodity').value.trim();
+  CONTRACTS.unshift({ id, name, value, status, signed, start, end, incoterm, currency, destination, commodity });
+  saveContracts(); // Save to localStorage
+  document.getElementById('new-contract-form').reset();
+  showPage('page-contracts');
+}
+
+// ── CONTRACTS ────────────────────────────────────────────────────────────────
+let _openId = null;
+
+function toggleContract(sid) {
+  if (_openId && _openId !== sid) {
+    const prev = document.getElementById('cc-' + _openId);
+    if (prev) prev.classList.remove('open');
+  }
+  const card = document.getElementById('cc-' + sid);
+  const isOpen = card.classList.toggle('open');
+  _openId = isOpen ? sid : null;
+}
+
+function escapeXml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function generateContractImage(contract) {
+  const width = 1200;
+  const height = 820;
+  const contractName = escapeXml(contract.name);
+  const contractId = escapeXml(contract.id);
+  const status = escapeXml(contract.status);
+  const value = escapeXml(contract.value);
+  const signed = escapeXml(formatDateDisplay(contract.signed));
+  const start = escapeXml(contract.start);
+  const end = escapeXml(contract.end);
+  const incoterm = escapeXml(contract.incoterm);
+  const currency = escapeXml(contract.currency);
+  const destination = escapeXml(contract.destination || '—');
+  const commodity = escapeXml(contract.commodity);
+  const contact = escapeXml(contract.contact || '—');
+
+  const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  <defs>
+    <style>
+      .bg { fill: #111110; }
+      .panel { fill: #1a1a18; }
+      .panel-alt { fill: #222220; }
+      .border { stroke: rgba(255,255,255,0.08); stroke-width: 1; fill: none; }
+      .text-primary { fill: #f0efe8; font-family: 'DM Sans', sans-serif; }
+      .text-muted { fill: #888780; font-family: 'DM Sans', sans-serif; }
+      .text-bold { font-family: 'DM Sans', sans-serif; font-weight: 600; }
+    </style>
+  </defs>
+  <rect class="bg" width="100%" height="100%" rx="28" />
+  <rect class="panel" x="40" y="40" width="1120" height="220" rx="24" />
+  <rect class="border" x="40" y="40" width="1120" height="220" rx="24" />
+  <text x="72" y="96" class="text-primary text-bold" font-size="40">${contractName}</text>
+  <text x="72" y="142" class="text-muted" font-size="18">Contract ID ${contractId}</text>
+  <text x="72" y="190" class="text-bold" font-size="24">${value}</text>
+  <rect x="880" y="110" width="220" height="60" rx="30" fill="#2f3a52" />
+  <text x="990" y="150" text-anchor="middle" class="text-primary text-bold" font-size="20">${status}</text>
+  <text x="72" y="270" class="text-muted" font-size="16">This contract detail preview only includes the counterparty section and core terms. Internal owner details are removed from this image.</text>
+  <rect class="panel-alt" x="40" y="310" width="540" height="200" rx="20" />
+  <rect class="border" x="40" y="310" width="540" height="200" rx="20" />
+  <text x="72" y="356" class="text-muted" font-size="16">Counterparty contact</text>
+  <text x="72" y="396" class="text-primary text-bold" font-size="26">${contact}</text>
+  <text x="72" y="436" class="text-muted" font-size="15">Contact for contract details</text>
+  <rect class="panel-alt" x="620" y="310" width="540" height="200" rx="20" />
+  <rect class="border" x="620" y="310" width="540" height="200" rx="20" />
+  <text x="652" y="356" class="text-muted" font-size="16">Signed date</text>
+  <text x="652" y="396" class="text-primary text-bold" font-size="24">${signed}</text>
+  <text x="652" y="456" class="text-muted" font-size="16">Start date</text>
+  <text x="652" y="490" class="text-primary text-bold" font-size="24">${start}</text>
+  <text x="852" y="456" class="text-muted" font-size="16">End date</text>
+  <text x="852" y="490" class="text-primary text-bold" font-size="24">${end}</text>
+  <rect class="panel-alt" x="40" y="540" width="1120" height="200" rx="20" />
+  <rect class="border" x="40" y="540" width="1120" height="200" rx="20" />
+  <text x="72" y="590" class="text-muted" font-size="16">Incoterm</text>
+  <text x="72" y="630" class="text-primary text-bold" font-size="24">${incoterm}</text>
+  <text x="320" y="590" class="text-muted" font-size="16">Currency</text>
+  <text x="320" y="630" class="text-primary text-bold" font-size="24">${currency}</text>
+  <text x="560" y="590" class="text-muted" font-size="16">Destination</text>
+  <text x="560" y="630" class="text-primary text-bold" font-size="24">${destination}</text>
+  <text x="980" y="590" class="text-muted" font-size="16">Commodity</text>
+  <text x="980" y="630" class="text-primary text-bold" font-size="24">${commodity}</text>
+</svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+function showContractDetails(sid) {
+  const contract = CONTRACTS.find(c => c.id.replace(/-/g, '_') === sid);
+  if (!contract) return;
+  document.getElementById('contract-detail-image').src = generateContractImage(contract);
+  document.getElementById('contract-image-modal').classList.remove('hidden');
+}
+
+function hideContractDetails() {
+  document.getElementById('contract-image-modal').classList.add('hidden');
+}
+
+function renderContracts(list) {
+  const el = document.getElementById('ctr-list');
+  if (!list.length) {
+    el.innerHTML = '<div class="no-results">No contracts match your search.</div>';
+    return;
+  }
+  el.innerHTML = list.map(c => {
+    const sid = c.id.replace(/-/g, '_');
+    const bc  = BADGE[c.status] || 'b-gray';
+    return `
+<div class="ctr-card" id="cc-${sid}">
+  <div class="ctr-row" onclick="toggleContract('${sid}')">
+    <span class="ctr-id">${c.id}</span>
+    <div class="ctr-main">
+      <div class="ctr-name">${c.name}</div>
+      <div class="ctr-type">${c.commodity}</div>
+    </div>
+    <div class="ctr-right">
+      <span class="ctr-val">${c.value}</span>
+      <span class="badge ${bc}">${c.status}</span>
+      <i class="ti ti-chevron-down ctr-chev"></i>
+    </div>
+  </div>
+  <div class="ctr-body">
+    <div class="ctr-body-inner">
+      <div class="ctr-detail">
+        <div class="detail-grid">
+          <div class="dg"><div class="dg-label">Signed date</div><div class="dg-val">${formatDateDisplay(c.signed)}</div></div>
+          <div class="dg"><div class="dg-label">Start date</div><div class="dg-val">${c.start}</div></div>
+          <div class="dg"><div class="dg-label">End date</div><div class="dg-val">${c.end}</div></div>
+          <div class="dg"><div class="dg-label">Incoterm</div><div class="dg-val">${c.incoterm}</div></div>
+          <div class="dg"><div class="dg-label">Destination</div><div class="dg-val">${c.destination || '—'}</div></div>
+          <div class="dg"><div class="dg-label">Currency</div><div class="dg-val">${c.currency}</div></div>
+          <div class="dg"><div class="dg-label">Commodity</div><div class="dg-val">${c.commodity}</div></div>
+        </div>
+        <div class="detail-actions">
+          <button class="btn" onclick="showContractDetails('${sid}')">View details <i class="ti ti-arrow-up-right" style="font-size:12px;"></i></button>
+          <button class="btn">Renew <i class="ti ti-arrow-up-right" style="font-size:12px;"></i></button>
+          <button class="btn">Generate docs <i class="ti ti-arrow-up-right" style="font-size:12px;"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>`;
+  }).join('');
+}
+
+function filterContracts() {
+  const q = (document.getElementById('ctr-search').value || '').toLowerCase();
+  const from = document.getElementById('ctr-signed-from').value;
+  const to = document.getElementById('ctr-signed-to').value;
+  const s = document.getElementById('ctr-status').value;
+  _openId = null;
+  renderContracts(CONTRACTS.filter(c => {
+    const mq = !q || c.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q) || c.commodity.toLowerCase().includes(q);
+    const signed = c.signed ? new Date(c.signed) : null;
+    const afterFrom = !from || (signed && signed >= new Date(from));
+    const beforeTo = !to || (signed && signed <= new Date(to));
+    return mq && afterFrom && beforeTo && (!s || c.status === s);
+  }));
+}
+</script>
+</body>
+</html>
